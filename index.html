@@ -585,12 +585,14 @@
 
     #btn-aim {
       left: calc(26px + var(--safe-left));
+      flex-direction: column;
+      gap: 3px;
     }
 
     #btn-aim.active-ads {
-      background: rgba(255, 255, 255, 0.28);
+      background: rgba(239, 68, 68, 0.32);
       border-color: #ffffff;
-      box-shadow: 0 0 18px rgba(255, 255, 255, 0.4);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
     }
 
     #fire-btn {
@@ -971,8 +973,24 @@
     <div id="target-lock-banner">ALVO NA MIRA</div>
     <div id="reload-status">RECARREGANDO...</div>
 
+    <!-- Glowing Red-Dot Optic Reticle rendered strictly ABOVE the 3D firearm when MIRAR is active -->
+    <div id="ads-optic-reticle" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:none;pointer-events:none;">
+      <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+        <circle cx="22" cy="22" r="15" stroke="rgba(239,68,68,0.62)" stroke-width="1.4"/>
+        <path d="M22 3v6M22 35v6M3 22h6M35 22h6" stroke="rgba(239,68,68,0.7)" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="22" cy="22" r="2.6" fill="#ff2b2b"/>
+      </svg>
+    </div>
+
     <!-- Bottom Left Circular MIRAR (ADS) & Bottom Right Circular ATIRAR (FIRE) -->
-    <button id="btn-aim" type="button" class="combat-circle-btn">MIRAR</button>
+    <button id="btn-aim" type="button" class="combat-circle-btn" aria-label="Mirar com a arma">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="6"/>
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+        <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+      </svg>
+      <span id="aim-btn-label">MIRAR</span>
+    </button>
     <button id="fire-btn" type="button" class="combat-circle-btn">ATIRAR</button>
   </div>
 
@@ -985,7 +1003,7 @@
       </div>
 
       <div>
-        <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;">TROCAR ARMA</div>
+        <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;">TROCAR ARMA (MODELOS 3D REAIS)</div>
         <div id="pause-weapon-grid" class="weapon-grid" style="grid-template-columns:repeat(2,1fr);"></div>
       </div>
 
@@ -1028,6 +1046,7 @@
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="./vendor/three.min.js"></script>
+  <script src="./vendor/GLTFLoader.js"></script>
   <script src="./js/audio.js"></script>
   <script src="./js/weapons3d.js"></script>
   <script>
@@ -1041,7 +1060,7 @@
     const WEAPONS = {
       glock: {
         id: 'glock',
-        name: 'Glock 17 Tactical',
+        name: 'Pistola 9mm',
         caliber: '9mm · Semi-Auto',
         magSize: 17,
         damage: 62,
@@ -1050,7 +1069,7 @@
         auto: false,
         reloadMs: 1300,
         reticleRadius: 0.085,
-        adsZoom: 1.28
+        adsZoom: 1.32
       },
       m4a1: {
         id: 'm4a1',
@@ -1063,12 +1082,25 @@
         auto: true,
         reloadMs: 1650,
         reticleRadius: 0.072,
-        adsZoom: 1.48
+        adsZoom: 1.5
+      },
+      ak47: {
+        id: 'ak47',
+        name: 'AK-47',
+        caliber: '7.62mm · Automático',
+        magSize: 30,
+        damage: 88,
+        headMult: 1.85,
+        fireRateMs: 122,
+        auto: true,
+        reloadMs: 1750,
+        reticleRadius: 0.078,
+        adsZoom: 1.45
       },
       shotgun: {
         id: 'shotgun',
-        name: 'M870 Tactical',
-        caliber: 'Cal. 12 · Pump-Action',
+        name: 'Shotgun Cal. 12',
+        caliber: '12GA · Pump-Action',
         magSize: 8,
         damage: 195,
         headMult: 1.5,
@@ -1076,23 +1108,10 @@
         auto: false,
         reloadMs: 1750,
         reticleRadius: 0.145,
-        adsZoom: 1.2
-      },
-      mp5: {
-        id: 'mp5',
-        name: 'MP5-A5 SMG',
-        caliber: '9mm · Rajada Rápida',
-        magSize: 25,
-        damage: 48,
-        headMult: 1.75,
-        fireRateMs: 88,
-        auto: true,
-        reloadMs: 1450,
-        reticleRadius: 0.095,
-        adsZoom: 1.32
+        adsZoom: 1.24
       }
     };
-    const WEAPON_ORDER = ['glock', 'm4a1', 'shotgun', 'mp5'];
+    const WEAPON_ORDER = ['glock', 'm4a1', 'ak47', 'shotgun'];
 
     const SHIRT_COLORS = [
       { id: 'auto',   label: 'Auto (Pessoa)', hex: '#94a3b8', hue: -1,  satMin: 0 },
@@ -1758,6 +1777,8 @@
       state.aiming = false;
       weapon3d.setAds(false);
       $('btn-aim').classList.remove('active-ads');
+      if ($('aim-btn-label')) $('aim-btn-label').textContent = 'MIRAR';
+      if ($('ads-optic-reticle')) $('ads-optic-reticle').style.display = 'none';
       state.reloadEndAt = Date.now() + wCfg.reloadMs;
       $('reload-status').classList.add('visible');
       sfx.playReload(wCfg.id);
@@ -1888,6 +1909,8 @@
       state.reloading = false;
       state.aiming = false;
       $('btn-aim').classList.remove('active-ads');
+      if ($('aim-btn-label')) $('aim-btn-label').textContent = 'MIRAR';
+      if ($('ads-optic-reticle')) $('ads-optic-reticle').style.display = 'none';
       $('reload-status').classList.remove('visible');
       weapon3d.setWeapon(id);
       weapon3d.setAds(false);
@@ -2050,8 +2073,30 @@
         banner.classList.remove('visible');
       }
 
-      // Ultra-clean realistic dot crosshair (barely-there hip dot; disappears into real 3D iron sights / red dot during ADS!)
-      if (!state.aiming) {
+      // Ultra-clean crosshair: subtle hip dot; crisp glowing red-dot optic aligned over 3D weapon sights when aiming (MIRAR)!
+      if (state.aiming) {
+        // Subtle vignette focus + glowing optic red-dot right at center of 3D iron sights
+        ctx.save();
+        const vg = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.24, cx, cy, Math.max(w, h) * 0.65);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, 'rgba(0,0,0,0.42)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ff2b2b';
+        ctx.shadowColor = '#ff2b2b';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
         ctx.fillStyle = state.lockedTarget ? 'rgba(239, 68, 68, 0.9)' : 'rgba(255, 255, 255, 0.7)';
         ctx.beginPath();
         ctx.arc(cx, cy, state.lockedTarget ? 3 : 2, 0, Math.PI * 2);
@@ -2426,14 +2471,31 @@
       $('reload-bolt-btn').onclick = startReload;
       $('ammo-readout').onclick = startReload;
 
-      // MIRAR button (toggle ADS smoothly with iron sights / red dot!)
+      // MIRAR button (toggle ADS smoothly with 3D gun sights + red dot!)
+      const setAimingUI = (on) => {
+        state.aiming = Boolean(on);
+        $('btn-aim').classList.toggle('active-ads', state.aiming);
+        const lbl = $('aim-btn-label');
+        if (lbl) lbl.textContent = state.aiming ? 'MIRANDO' : 'MIRAR';
+        const optic = $('ads-optic-reticle');
+        if (optic) optic.style.display = state.aiming ? 'block' : 'none';
+        weapon3d.setAds(state.aiming);
+      };
+
       $('btn-aim').addEventListener('pointerdown', (e) => {
         e.preventDefault();
         sfx.unlock();
         if (state.reloading) return;
-        state.aiming = !state.aiming;
-        $('btn-aim').classList.toggle('active-ads', state.aiming);
-        weapon3d.setAds(state.aiming);
+        setAimingUI(!state.aiming);
+        sfx.playAdsToggle(state.aiming);
+      });
+
+      // Right-click on desktop also toggles MIRAR
+      canvas.addEventListener('contextmenu', (e) => {
+        if (state.screen !== 'combat') return;
+        e.preventDefault();
+        if (state.reloading) return;
+        setAimingUI(!state.aiming);
         sfx.playAdsToggle(state.aiming);
       });
 
@@ -2452,7 +2514,7 @@
 
       // Drag to aim + weapon sway/tilt on desktop & touch fallback
       canvas.addEventListener('pointerdown', (e) => {
-        if (state.screen !== 'combat') return;
+        if (state.screen !== 'combat' || e.button === 2) return;
         state.dragging = true;
         state.lastPointer = { x: e.clientX, y: e.clientY };
       });
@@ -2474,13 +2536,13 @@
         if (state.screen !== 'combat') return;
         if (e.code === 'Space') { e.preventDefault(); fireWeapon(); }
         if (e.key === 'r' || e.key === 'R') startReload();
-        if (e.key === 'Shift') { state.aiming = !state.aiming; $('btn-aim').classList.toggle('active-ads', state.aiming); weapon3d.setAds(state.aiming); }
+        if (e.key === 'Shift') { setAimingUI(!state.aiming); sfx.playAdsToggle(state.aiming); }
         if (e.key === 'q' || e.key === 'Q') state.keyTilt = 1;
         if (e.key === 'e' || e.key === 'E') state.keyTilt = -1;
         if (e.key === '1') equipWeapon('glock');
         if (e.key === '2') equipWeapon('m4a1');
-        if (e.key === '3') equipWeapon('shotgun');
-        if (e.key === '4') equipWeapon('mp5');
+        if (e.key === '3') equipWeapon('ak47');
+        if (e.key === '4') equipWeapon('shotgun');
       });
       window.addEventListener('keyup', (e) => {
         if (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E') state.keyTilt = 0;
