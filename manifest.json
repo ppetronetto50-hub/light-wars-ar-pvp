@@ -1,0 +1,17 @@
+{
+  "name": "LIGHT WARS AR — PvP Laser Tag",
+  "short_name": "LightWars AR",
+  "description": "Jogo de Laser Tag PvP em Realidade Aumentada no navegador para Android e iPhone.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#090d12",
+  "theme_color": "#090d12",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23090d12'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='%2306b6d4' stroke-width='8'/%3E%3Ccircle cx='96' cy='96' r='16' fill='%23f59e0b'/%3E%3Cpath d='M96 18v26M96 148v26M18 96h26M148 96h26' stroke='%2306b6d4' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
