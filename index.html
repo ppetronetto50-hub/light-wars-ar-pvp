@@ -952,7 +952,7 @@
       </svg>
     </div>
 
-    <!-- Left Rail: Pause || + Fullscreen + 500 + Vertical White HP Bar -->
+    <!-- Left Rail: Pause || + Fullscreen + Recalibrate + 500 + Vertical White HP Bar -->
     <div class="hud-left-rail">
       <div class="hud-left-controls">
         <button id="pause-btn" type="button" class="hud-icon-btn" aria-label="Pausar">
@@ -964,6 +964,16 @@
         <button id="hud-fullscreen-btn" type="button" class="hud-icon-btn" aria-label="Tela Cheia" title="Tela Cheia">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+        <button id="hud-recenter-btn" type="button" class="hud-icon-btn" aria-label="Recalibrar Arma" title="Recalibrar Giroscópio">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="2" x2="12" y2="5"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="5" y2="12"/>
+            <line x1="19" y1="12" x2="22" y2="12"/>
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
           </svg>
         </button>
       </div>
@@ -1583,58 +1593,157 @@
     }
 
     let sensorsAttached = false;
+    let lastScreenAngle = null;
+    let hasGravitySensor = false;
+    let smoothGravRoll = 0;
+    let smoothGravPitch = 0;
+    let rollTrimRad = 0;
+    let pitchTrimRad = 0;
+
     function getScreenAngle() {
       if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
       if (typeof window.orientation === 'number') return window.orientation;
       return window.innerWidth > window.innerHeight ? 90 : 0;
     }
-    function recenterSensors() {
-      state.baseYaw = null; state.baseRollDeg = null; state.basePitchDeg = null;
-      showToast('Inclinação centralizada!');
+
+    function wrapAngleDeg(d) {
+      let a = ((d + 180) % 360 + 360) % 360 - 180;
+      return a;
+    }
+
+    function recenterSensors(silent) {
+      state.baseYaw = null;
+      state.baseRollDeg = null;
+      state.basePitchDeg = null;
+      if (silent) {
+        // Automatic reset (e.g. after portrait->landscape rotation): trust true gravity horizon (0 trim!)
+        rollTrimRad = 0;
+        pitchTrimRad = 0;
+      } else {
+        // Manual 1-tap recalibrate: zero out right at the user's current natural holding angle!
+        rollTrimRad = Math.max(-0.55, Math.min(0.55, smoothGravRoll));
+        pitchTrimRad = Math.max(-0.35, Math.min(0.35, smoothGravPitch));
+      }
+      weapon3d.setPhoneTilt(0, 0, 0, 0, 0);
+      if (weapon3d.ok) {
+        weapon3d.tiltRoll = 0;
+        weapon3d.tiltPitch = 0;
+      }
+      if (!silent) showToast('Arma e giroscópio recalibrados!');
     }
 
     function attachGyroAndTilt() {
       if (sensorsAttached) return;
       sensorsAttached = true;
+      lastScreenAngle = getScreenAngle();
 
+      const onOrientFlip = () => {
+        const nextAngle = getScreenAngle();
+        if (nextAngle !== lastScreenAngle) {
+          lastScreenAngle = nextAngle;
+          smoothGravRoll = 0;
+          smoothGravPitch = 0;
+          recenterSensors(true);
+        }
+      };
+      window.addEventListener('orientationchange', onOrientFlip);
+      if (screen.orientation && screen.orientation.addEventListener) {
+        screen.orientation.addEventListener('change', onOrientFlip);
+      }
+
+      // 1) DeviceOrientation: compass yaw (Arena Simulada) + fallback roll ONLY when gravity sensor is absent
       window.addEventListener('deviceorientation', (e) => {
         if (e.alpha === null || e.beta === null || e.gamma === null) return;
         state.gyroActive = true;
         const angle = getScreenAngle();
+        if (angle !== lastScreenAngle) {
+          lastScreenAngle = angle;
+          recenterSensors(true);
+        }
+
+        if (state.baseYaw === null) state.baseYaw = e.alpha;
+        const dyaw = wrapAngleDeg(e.alpha - state.baseYaw);
+        state.yaw = -dyaw;
+
+        // If gravity vector is active (99% of Android/iPhone devices), let devicemotion drive gimbal-lock-free roll & pitch!
+        if (hasGravitySensor) return;
+
         let rawRoll = 0, rawPitch = 0;
         if (angle === 90) { rawRoll = -e.beta; rawPitch = e.gamma < 0 ? -(90 + e.gamma) : (90 - e.gamma); }
         else if (angle === -90 || angle === 270) { rawRoll = e.beta; rawPitch = e.gamma > 0 ? -(90 - e.gamma) : (90 + e.gamma); }
         else { rawRoll = -e.gamma; rawPitch = e.beta - 75; }
 
-        if (state.baseYaw === null) state.baseYaw = e.alpha;
         if (state.baseRollDeg === null) state.baseRollDeg = rawRoll;
         if (state.basePitchDeg === null) state.basePitchDeg = rawPitch;
 
-        let dyaw = e.alpha - state.baseYaw;
-        while (dyaw > 180) dyaw -= 360; while (dyaw < -180) dyaw += 360;
-        state.yaw = -dyaw;
-        state.pitch = Math.max(-42, Math.min(42, (rawPitch - state.basePitchDeg) * 0.85));
+        const dRoll = wrapAngleDeg(rawRoll - state.baseRollDeg);
+        const dPitch = wrapAngleDeg(rawPitch - state.basePitchDeg);
+        state.pitch = Math.max(-42, Math.min(42, dPitch * 0.85));
 
-        const rollRad = ((rawRoll - state.baseRollDeg) * Math.PI) / 180;
-        const pitchRad = ((rawPitch - state.basePitchDeg) * Math.PI) / 180 * 0.45;
-        weapon3d.setPhoneTilt(rollRad * 1.15, pitchRad, 0, 0, 0);
+        const rollRad = Math.max(-0.55, Math.min(0.55, (dRoll * Math.PI) / 180));
+        const pitchRad = Math.max(-0.28, Math.min(0.28, ((dPitch * Math.PI) / 180) * 0.4));
+        weapon3d.setPhoneTilt(rollRad, pitchRad, 0, 0, 0);
       }, true);
 
+      // 2) DeviceMotion: Gimbal-lock-free gravity vector roll/pitch (OS-independent Android + iOS!) + dynamic sway/walk bob
       window.addEventListener('devicemotion', (e) => {
-        const rr = e.rotationRate, acc = e.acceleration;
+        const ag = e.accelerationIncludingGravity;
+        const rr = e.rotationRate;
+        const acc = e.acceleration;
+        const angle = getScreenAngle();
+        if (angle !== lastScreenAngle) {
+          lastScreenAngle = angle;
+          smoothGravRoll = 0;
+          smoothGravPitch = 0;
+          recenterSensors(true);
+        }
+
+        let nextRoll = weapon3d.targetRoll;
+        let nextPitch = weapon3d.targetPitch;
+
+        if (ag && ag.x !== null && ag.y !== null && ag.z !== null) {
+          const gMag = Math.hypot(ag.x, ag.y, ag.z);
+          if (gMag > 3.0) {
+            hasGravitySensor = true;
+            state.gyroActive = true;
+
+            // Ratio sideAxis/upAxis is mathematically sign-invariant between Android (+g) and iOS (-g)
+            // and works identically in Landscape-Left (90), Landscape-Right (270/-90), and Portrait (0)!
+            const isLandscape = angle === 90 || angle === 270 || angle === -90;
+            const upAxis = isLandscape ? ag.x : ag.y;
+            const sideAxis = isLandscape ? ag.y : -ag.x;
+
+            // Fade smoothly to 0 if phone is flat looking straight down/up so there is never a gimbal jump
+            const horizConf = Math.min(1, Math.abs(upAxis) / 4.2);
+            const safeUp = Math.abs(upAxis) < 0.05 ? (upAxis < 0 ? -0.05 : 0.05) : upAxis;
+
+            const rawGravRoll = Math.atan(sideAxis / safeUp) * horizConf;
+            const rawGravPitch = Math.atan(ag.z / safeUp) * horizConf;
+
+            smoothGravRoll += (rawGravRoll - smoothGravRoll) * 0.22;
+            smoothGravPitch += (rawGravPitch - smoothGravPitch) * 0.2;
+
+            // Update arena pitch (deg) + smooth weapon canting (rad, naturally upright when phone is level!)
+            state.pitch = Math.max(-42, Math.min(42, ((smoothGravPitch - pitchTrimRad) * 180) / Math.PI * 0.85));
+            nextRoll = Math.max(-0.56, Math.min(0.56, (smoothGravRoll - rollTrimRad) * 0.88));
+            nextPitch = Math.max(-0.26, Math.min(0.26, (smoothGravPitch - pitchTrimRad) * 0.36));
+          }
+        }
+
         let swayX = 0, swayY = 0, walk = 0;
         if (rr && rr.beta !== null) {
-          const angle = getScreenAngle();
-          const yawRate = angle === 0 ? (rr.alpha || 0) : (rr.beta || 0);
-          const pitchRate = angle === 0 ? (rr.beta || 0) : (rr.alpha || 0);
-          swayX = -yawRate * 0.00055; swayY = pitchRate * 0.00045;
+          const isLandscape = angle === 90 || angle === 270 || angle === -90;
+          const yawRate = isLandscape ? (rr.beta || 0) : (rr.alpha || 0);
+          const pitchRate = isLandscape ? (rr.alpha || 0) : (rr.beta || 0);
+          swayX = -yawRate * 0.0005;
+          swayY = pitchRate * 0.0004;
         }
         if (acc && acc.x !== null) {
           const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
           if (mag > 1.2) walk = Math.min(2.0, (mag - 1.2) * 0.45);
         }
-        if (swayX !== 0 || swayY !== 0 || walk > 0) {
-          weapon3d.setPhoneTilt(weapon3d.targetRoll, weapon3d.targetPitch, swayX, swayY, walk);
+        if (hasGravitySensor || swayX !== 0 || swayY !== 0 || walk > 0) {
+          weapon3d.setPhoneTilt(nextRoll, nextPitch, swayX, swayY, walk);
         }
       }, true);
     }
@@ -2339,7 +2448,7 @@
         equipWeaponInternal(state.me.weapon);
       }
 
-      state.baseYaw = null; state.baseRollDeg = null; state.basePitchDeg = null;
+      recenterSensors(true);
       state.yaw = 0; state.pitch = 0;
       Object.values(state.players).forEach(p => { p.hp = MAX_HP; p.alive = true; p.kills = 0; p.deaths = 0; });
       state.simEntities = [];
@@ -2362,6 +2471,7 @@
           clearInterval(iv); $('countdown-num').textContent = 'GO!'; sfx.playBeep(true);
           setTimeout(() => {
             $('countdown-overlay').classList.remove('active');
+            recenterSensors(true);
             beginCombat(matchEndAt || (Date.now() + state.matchDurationSec * 1000));
           }, 420);
         }
@@ -2524,6 +2634,10 @@
       $('hud-fullscreen-btn').addEventListener('pointerdown', (e) => {
         e.preventDefault();
         toggleFullscreen();
+      });
+      $('hud-recenter-btn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        recenterSensors(false);
       });
       $('pause-fullscreen-btn').onclick = () => {
         toggleFullscreen();
