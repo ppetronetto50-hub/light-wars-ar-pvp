@@ -461,11 +461,13 @@
     setAds(active) { this.adsTarget = active ? 1 : 0; }
     setSlideLocked() {}
 
-    setPhoneTilt(rollRad, pitchRad, swayX, swayY, walkAccel) {
-      this.targetRoll = Math.max(-0.85, Math.min(0.85, rollRad));
-      this.targetPitch = Math.max(-0.35, Math.min(0.35, pitchRad));
-      this.targetSwayX = Math.max(-0.12, Math.min(0.12, swayX));
-      this.targetSwayY = Math.max(-0.09, Math.min(0.09, swayY));
+    // Tactical Cover Lean / Peek (LEFT/RIGHT ONLY — zero vertical pitch tilt!)
+    // leanRad > 0 = lean/peek RIGHT (clockwise); leanRad < 0 = lean/peek LEFT (counter-clockwise)
+    setPhoneTilt(leanRad, _unusedPitch, swayX, _unusedSwayY, walkAccel) {
+      this.targetRoll = Math.max(-0.85, Math.min(0.85, leanRad || 0));
+      this.targetPitch = 0; // Never tilt weapon vertically up/down!
+      this.targetSwayX = Math.max(-0.08, Math.min(0.08, swayX || 0));
+      this.targetSwayY = 0;
       if (walkAccel > 0.5) this.walkEnergy = Math.min(1, this.walkEnergy + walkAccel * 0.14);
     }
 
@@ -532,13 +534,12 @@
         this.camera.updateProjectionMatrix();
       }
 
-      const tiltLerp = Math.min(1, dt * 11);
+      // Responsive proportional cover lean smoothing (LEFT/RIGHT only!)
+      const tiltLerp = Math.min(1, dt * 12);
       this.tiltRoll += (this.targetRoll - this.tiltRoll) * tiltLerp;
-      this.tiltPitch += (this.targetPitch - this.tiltPitch) * tiltLerp;
+      this.tiltPitch = 0;
       this.swayX += (this.targetSwayX - this.swayX) * Math.min(1, dt * 10);
-      this.swayY += (this.targetSwayY - this.swayY) * Math.min(1, dt * 10);
       this.targetSwayX *= Math.pow(0.08, dt);
-      this.targetSwayY *= Math.pow(0.08, dt);
       this.walkEnergy = Math.max(0, this.walkEnergy - dt * 1.6);
 
       const breathAmp = 1 - this.ads * 0.8;
@@ -572,20 +573,26 @@
       const ry = m.hipRot.y + (m.adsRot.y - m.hipRot.y) * this.ads;
       const rz = m.hipRot.z + (m.adsRot.z - m.hipRot.z) * this.ads;
 
+      // Apply tactical cover lean on swayGroup (pivots around optical center (0,0,0)!):
+      // +tiltRoll = lean/peek RIGHT (clockwise Z rotation + slight right shift);
+      // -tiltRoll = lean/peek LEFT (counter-clockwise Z rotation + slight left shift).
+      // Works proportionally in BOTH hipfire AND ADS (iron sight dot stays centered on target while gun cants!).
+      const leanAngle = this.tiltRoll * (1 - this.ads * 0.15);
+      const leanPeekX = this.tiltRoll * (0.085 * (1 - this.ads * 0.65));
+      this.swayGroup.position.set(leanPeekX, 0, 0);
+      this.swayGroup.rotation.set(0, 0, -leanAngle);
+
       const swayDamp = 1 - this.ads * 0.86;
       this.weaponPivot.position.set(
         px + bx + this.swayX * swayDamp,
-        py + by + relY + this.swayY * swayDamp - this.recoilKick * 0.08,
+        py + by + relY - this.recoilKick * 0.08,
         pz + this.recoilKick
       );
 
-      const rollEffect = this.tiltRoll * (1 - this.ads * 0.82);
-      const pitchEffect = this.tiltPitch * (1 - this.ads * 0.85);
-
       this.weaponPivot.rotation.set(
-        rx + this.recoilPitch + relPitch + pitchEffect + this.swayY * 1.1 * swayDamp,
-        ry - this.swayX * 1.4 * swayDamp,
-        rz + rollEffect + relRoll + this.recoilRoll - this.swayX * 0.9 * swayDamp
+        rx + this.recoilPitch + relPitch,
+        ry - this.swayX * 1.2 * swayDamp,
+        rz + relRoll + this.recoilRoll - this.swayX * 0.6 * swayDamp
       );
 
       if (this.muzzleAlpha > 0) {

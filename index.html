@@ -1080,7 +1080,7 @@
   <script src="./vendor/three.min.js"></script>
   <script src="./vendor/GLTFLoader.js"></script>
   <script src="./js/audio.js?v=6"></script>
-  <script src="./js/weapons3d.js?v=6"></script>
+  <script src="./js/weapons3d.js?v=7"></script>
   <script>
   (() => {
     'use strict';
@@ -1680,12 +1680,12 @@
         const dPitch = wrapAngleDeg(rawPitch - state.basePitchDeg);
         state.pitch = Math.max(-42, Math.min(42, dPitch * 0.85));
 
-        const rollRad = Math.max(-0.55, Math.min(0.55, (dRoll * Math.PI) / 180));
-        const pitchRad = Math.max(-0.28, Math.min(0.28, ((dPitch * Math.PI) / 180) * 0.4));
-        weapon3d.setPhoneTilt(rollRad, pitchRad, 0, 0, 0);
+        const rollRad = Math.max(-0.8, Math.min(0.8, (dRoll * Math.PI) / 180));
+        weapon3d.setPhoneTilt(rollRad, 0, 0, 0, 0);
       }, true);
 
-      // 2) DeviceMotion: Gimbal-lock-free gravity vector roll/pitch (OS-independent Android + iOS!) + dynamic sway/walk bob
+      // 2) DeviceMotion: Proportional Left/Right Tactical Cover Lean (NO vertical up/down tilt!)
+      // Tilt phone RIGHT -> gun reclines/peeks RIGHT proportionally; tilt phone LEFT -> gun reclines/peeks LEFT proportionally!
       window.addEventListener('devicemotion', (e) => {
         const ag = e.accelerationIncludingGravity;
         const rr = e.rotationRate;
@@ -1698,8 +1698,7 @@
           recenterSensors(true);
         }
 
-        let nextRoll = weapon3d.targetRoll;
-        let nextPitch = weapon3d.targetPitch;
+        let nextLean = weapon3d.targetRoll;
 
         if (ag && ag.x !== null && ag.y !== null && ag.z !== null) {
           const gMag = Math.hypot(ag.x, ag.y, ag.z);
@@ -1713,37 +1712,42 @@
             const upAxis = isLandscape ? ag.x : ag.y;
             const sideAxis = isLandscape ? ag.y : -ag.x;
 
-            // Fade smoothly to 0 if phone is flat looking straight down/up so there is never a gimbal jump
-            const horizConf = Math.min(1, Math.abs(upAxis) / 4.2);
+            // Fade smoothly to 0 only when phone is nearly flat looking straight down/up
+            const horizConf = Math.min(1, Math.abs(upAxis) / 3.8);
             const safeUp = Math.abs(upAxis) < 0.05 ? (upAxis < 0 ? -0.05 : 0.05) : upAxis;
 
             const rawGravRoll = Math.atan(sideAxis / safeUp) * horizConf;
             const rawGravPitch = Math.atan(ag.z / safeUp) * horizConf;
 
-            smoothGravRoll += (rawGravRoll - smoothGravRoll) * 0.22;
+            smoothGravRoll += (rawGravRoll - smoothGravRoll) * 0.26;
             smoothGravPitch += (rawGravPitch - smoothGravPitch) * 0.2;
 
-            // Update arena pitch (deg) + smooth weapon canting (rad, naturally upright when phone is level!)
+            // Keep Arena Simulada camera pitch working, but NEVER pitch the 3D weapon vertically!
             state.pitch = Math.max(-42, Math.min(42, ((smoothGravPitch - pitchTrimRad) * 180) / Math.PI * 0.85));
-            nextRoll = Math.max(-0.56, Math.min(0.56, (smoothGravRoll - rollTrimRad) * 0.88));
-            nextPitch = Math.max(-0.26, Math.min(0.26, (smoothGravPitch - pitchTrimRad) * 0.36));
+
+            // Strictly LEFT / RIGHT tactical lean: 4 deg (0.07 rad) level deadzone, then 1:1 proportional up to ~47 deg (0.82 rad)!
+            const rawDelta = smoothGravRoll - rollTrimRad;
+            const deadzone = 0.07;
+            let lean = 0;
+            if (Math.abs(rawDelta) > deadzone) {
+              lean = Math.sign(rawDelta) * (Math.abs(rawDelta) - deadzone) * 1.08;
+            }
+            nextLean = Math.max(-0.82, Math.min(0.82, lean));
           }
         }
 
-        let swayX = 0, swayY = 0, walk = 0;
+        let swayX = 0, walk = 0;
         if (rr && rr.beta !== null) {
           const isLandscape = angle === 90 || angle === 270 || angle === -90;
           const yawRate = isLandscape ? (rr.beta || 0) : (rr.alpha || 0);
-          const pitchRate = isLandscape ? (rr.alpha || 0) : (rr.beta || 0);
-          swayX = -yawRate * 0.0005;
-          swayY = pitchRate * 0.0004;
+          swayX = -yawRate * 0.00045;
         }
         if (acc && acc.x !== null) {
           const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
           if (mag > 1.2) walk = Math.min(2.0, (mag - 1.2) * 0.45);
         }
-        if (hasGravitySensor || swayX !== 0 || swayY !== 0 || walk > 0) {
-          weapon3d.setPhoneTilt(nextRoll, nextPitch, swayX, swayY, walk);
+        if (hasGravitySensor || swayX !== 0 || walk > 0) {
+          weapon3d.setPhoneTilt(nextLean, 0, swayX, 0, walk);
         }
       }, true);
     }
@@ -2724,7 +2728,7 @@
         state.yaw = ((state.yaw - dx * 0.24 + 540) % 360) - 180;
         state.pitch = Math.max(-35, Math.min(35, state.pitch - dy * 0.18));
         if (!state.gyroActive) {
-          weapon3d.setPhoneTilt(-dx * 0.012, -dy * 0.008, -dx * 0.0025, dy * 0.002, 0.35);
+          weapon3d.setPhoneTilt(0, 0, -dx * 0.0025, 0, 0.35);
         }
       });
       window.addEventListener('pointerup', () => { state.dragging = false; });
@@ -2735,8 +2739,8 @@
         if (e.code === 'Space') { e.preventDefault(); fireWeapon(); }
         if (e.key === 'r' || e.key === 'R') startReload();
         if (e.key === 'Shift') { setAimingUI(!state.aiming); sfx.playAdsToggle(); }
-        if (e.key === 'q' || e.key === 'Q') state.keyTilt = 1;
-        if (e.key === 'e' || e.key === 'E') state.keyTilt = -1;
+        if (e.key === 'q' || e.key === 'Q') state.keyTilt = -1;
+        if (e.key === 'e' || e.key === 'E') state.keyTilt = 1;
       });
       window.addEventListener('keyup', (e) => {
         if (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E') state.keyTilt = 0;
