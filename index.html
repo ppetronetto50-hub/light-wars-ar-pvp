@@ -395,9 +395,7 @@
       height: 44px;
       border-radius: 50%;
       border: 1.8px solid rgba(255, 255, 255, 0.88);
-      background: rgba(15, 23, 32, 0.34);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(12, 18, 26, 0.44);
       color: #ffffff;
       display: grid;
       place-items: center;
@@ -460,8 +458,7 @@
       gap: 12px;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(9, 13, 18, 0.34);
-      backdrop-filter: blur(4px);
+      background: rgba(9, 13, 18, 0.48);
       font-weight: 800;
       font-size: 13px;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
@@ -565,9 +562,7 @@
       height: 86px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.9);
-      background: rgba(15, 23, 32, 0.34);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(12, 18, 26, 0.44);
       color: #ffffff;
       font-size: 13px;
       font-weight: 900;
@@ -1276,10 +1271,10 @@
     const weapon3d = new window.Weapon3DRenderer($('weapon3d-canvas'));
 
     const offCanvas = document.createElement('canvas');
-    offCanvas.width = 160;
-    offCanvas.height = 120;
+    offCanvas.width = 64;
+    offCanvas.height = 48;
     const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
-    let prevFrameGray = null;
+    let prevCropGray = null;
 
     const myId = 'p_' + Math.random().toString(36).slice(2, 9);
     const savedWeapon = WEAPONS[localStorage.getItem('lw_weapon_v2')] ? localStorage.getItem('lw_weapon_v2') : 'glock';
@@ -1454,14 +1449,13 @@
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 854 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
           audio: false
         });
         videoEl.srcObject = stream;
         videoEl.style.display = 'block';
         await videoEl.play();
         state.cameraActive = true;
-        tryLoadCocoSsdLazily();
         return true;
       } catch (_) {
         showToast('Sem permissão de câmera — abrindo Arena Simulada 3D.');
@@ -1597,53 +1591,44 @@
       return Object.values(state.players).filter(p => p.id !== state.me.id && p.alive && !(state.mode === 'teams' && p.team === state.me.team));
     }
 
-    let lastVisionRun = 0, cocoRunning = false, lastCocoBoxes = [];
+    let lastVisionRun = 0;
     function runCameraVision(now) {
-      if (!state.cameraActive || videoEl.readyState < 2 || now - lastVisionRun < 55) return;
+      if (!state.cameraActive || videoEl.readyState < 2 || now - lastVisionRun < 150) return;
       lastVisionRun = now;
       const enemies = getEnemyPlayers();
       if (!enemies.length) { state.lockedTarget = null; return; }
 
-      const W = 160, H = 120;
+      const W = 64, H = 48;
       offCtx.drawImage(videoEl, 0, 0, W, H);
-      const frame = offCtx.getImageData(0, 0, W, H).data;
-
-      if (state.cocoModel && !cocoRunning) {
-        cocoRunning = true;
-        state.cocoModel.detect(offCanvas, 4, 0.42).then((preds) => {
-          lastCocoBoxes = preds.filter(p => p.class === 'person').map(p => ({ x: p.bbox[0]/W, y: p.bbox[1]/H, w: p.bbox[2]/W, h: p.bbox[3]/H }));
-          cocoRunning = false;
-        }).catch(() => { cocoRunning = false; });
-      }
 
       const wCfg = WEAPONS[state.me.weapon];
       const reticleR = wCfg.reticleRadius / (state.aiming ? wCfg.adsZoom : 1);
+      const radX = Math.max(5, Math.min(20, Math.floor(W * reticleR)));
+      const radY = Math.max(5, Math.min(18, Math.floor(H * reticleR * 1.25)));
+      const x0 = Math.max(0, 32 - radX);
+      const y0 = Math.max(0, 24 - radY);
+      const rw = Math.min(W - x0, radX * 2);
+      const rh = Math.min(H - y0, radY * 2);
 
-      if (lastCocoBoxes.length) {
-        for (const box of lastCocoBoxes) {
-          if (0.5 >= box.x - reticleR * 0.4 && 0.5 <= box.x + box.w + reticleR * 0.4 && 0.5 >= box.y - reticleR * 0.4 && 0.5 <= box.y + box.h + reticleR * 0.4) {
-            const matched = matchEnemyInBox(frame, W, H, box, enemies);
-            state.lockedTarget = { id: matched.id, name: matched.name, isBot: matched.isBot, isHeadshot: 0.5 <= box.y + box.h * 0.27, box };
-            return;
-          }
-        }
-      }
-
-      const cx = 80, cy = 60, radX = Math.max(10, Math.floor(W * reticleR)), radY = Math.max(10, Math.floor(H * reticleR * 1.25));
+      // Tiny GPU readback (only ~12x12..24x24 pixels = <0.15ms!)
+      const frame = offCtx.getImageData(x0, y0, rw, rh).data;
       const colorHits = {}; enemies.forEach(e => { colorHits[e.id] = 0; });
       let motion = 0, skin = 0, skinTop = 0, total = 0;
-      const curGray = new Uint8Array(W * H);
+      const curGray = new Uint8Array(rw * rh);
+      const halfH = rh >> 1;
 
-      for (let y = Math.max(0, cy - radY); y < Math.min(H, cy + radY); y += 2) {
-        for (let x = Math.max(0, cx - radX); x < Math.min(W, cx + radX); x += 2) {
-          const pIdx = y * W + x, i = pIdx * 4, r = frame[i], g = frame[i+1], b = frame[i+2];
-          const gray = (r * 77 + g * 150 + b * 29) >> 8; curGray[pIdx] = gray; total++;
-          if (prevFrameGray && Math.abs(gray - prevFrameGray[pIdx]) > 22) motion++;
-          if (r > 95 && g > 40 && b > 20 && r > g && r > b && Math.abs(r - g) > 15) { skin++; if (y < cy) skinTop++; }
+      for (let y = 0; y < rh; y++) {
+        for (let x = 0; x < rw; x++) {
+          const pIdx = y * rw + x, i = pIdx * 4, r = frame[i], g = frame[i+1], b = frame[i+2];
+          const gray = (r * 77 + g * 150 + b * 29) >> 8;
+          curGray[pIdx] = gray;
+          total++;
+          if (prevCropGray && prevCropGray.length === curGray.length && Math.abs(gray - prevCropGray[pIdx]) > 22) motion++;
+          if (r > 95 && g > 40 && b > 20 && r > g && r > b && Math.abs(r - g) > 15) { skin++; if (y < halfH) skinTop++; }
           for (const e of enemies) { if (e.color && e.color !== 'auto' && matchesShirtColor(r, g, b, e.color)) colorHits[e.id]++; }
         }
       }
-      prevFrameGray = curGray;
+      prevCropGray = curGray;
 
       let bestE = null, bestR = 0;
       for (const e of enemies) {
@@ -1925,7 +1910,8 @@
     // =========================================================================
     function resizeAll() {
       const w = window.innerWidth, h = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const dpr = isMob ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
