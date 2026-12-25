@@ -1,29 +1,30 @@
-// 100% Real Recorded CC0 Firearm Audio Engine (Zero Laser/Synth Gunshots!)
-// Preloads raw bytes immediately on page load + decodes to Web Audio AudioBuffers + HTMLAudio fallback pool
-// Sources: The Free Firearm Sound Library (CC0), ValTrainer CC0 mastered takes, SpringySpringo (CC0), Kenney (CC0)
+// 100% Genuine Live-Fire Real Firearm Audio Engine (Zero Synth / Zero Sci-Fi!)
+// Sources: The Free Firearm Sound Library (CC0-1.0 96kHz real gun-range recordings: Walther PPQ 9mm,
+// AR-15 5.56mm, AK-47 7.62mm, Benelli Nova & Winchester Model 12 12-gauge, Tikka T3 .30-06 bolt-action)
 (function (global) {
   'use strict';
 
+  const V = '?v=5';
   const SOUND_FILES = {
-    pistol_1: './assets/sfx/pistol_shot_01.mp3',
-    pistol_2: './assets/sfx/pistol_shot_02.mp3',
-    pistol_3: './assets/sfx/pistol_shot_03.mp3',
-    pistol_reload: './assets/sfx/pistol_reload.mp3',
-    m4_1: './assets/sfx/rifle_ar_shot_01.mp3',
-    m4_2: './assets/sfx/rifle_ar_shot_02.mp3',
-    m4_reload: './assets/sfx/rifle_reload_airsoft.mp3',
-    ak_1: './assets/sfx/rifle_ak_shot_01.mp3',
-    ak_2: './assets/sfx/rifle_ak_shot_02.mp3',
-    rifle_reload: './assets/sfx/rifle_reload.mp3',
-    shotgun_1: './assets/sfx/bucky_shot_01.mp3',
-    shotgun_2: './assets/sfx/bucky_shot_02.mp3',
-    shotgun_pump: './assets/sfx/shotgun_pump.mp3',
-    shotgun_reload: './assets/sfx/shotgun_reload.mp3',
-    sniper_1: './assets/sfx/sniper_bolt_shot_01.mp3',
-    sniper_2: './assets/sfx/sniper_bolt_shot_02.mp3',
-    dry_fire: './assets/sfx/dry_fire.mp3',
-    shell_casing: './assets/sfx/shell_casing.mp3',
-    hitmarker: './assets/sfx/hitmarker.mp3'
+    pistol_1: './assets/sfx/real_9mm_01.mp3' + V,
+    pistol_2: './assets/sfx/real_9mm_02.mp3' + V,
+    pistol_3: './assets/sfx/real_9mm_03.mp3' + V,
+    pistol_reload: './assets/sfx/pistol_reload.mp3' + V,
+    m4_1: './assets/sfx/real_m4_01.mp3' + V,
+    m4_2: './assets/sfx/real_m4_02.mp3' + V,
+    m4_reload: './assets/sfx/rifle_reload_airsoft.mp3' + V,
+    ak_1: './assets/sfx/real_ak47_01.mp3' + V,
+    ak_2: './assets/sfx/real_ak47_02.mp3' + V,
+    rifle_reload: './assets/sfx/rifle_reload.mp3' + V,
+    shotgun_1: './assets/sfx/real_12ga_01.mp3' + V,
+    shotgun_2: './assets/sfx/real_12ga_02.mp3' + V,
+    shotgun_pump: './assets/sfx/shotgun_pump.mp3' + V,
+    shotgun_reload: './assets/sfx/shotgun_reload.mp3' + V,
+    sniper_1: './assets/sfx/real_sniper_01.mp3' + V,
+    sniper_2: './assets/sfx/real_sniper_02.mp3' + V,
+    dry_fire: './assets/sfx/dry_fire.mp3' + V,
+    shell_casing: './assets/sfx/shell_casing.mp3' + V,
+    hitmarker: './assets/sfx/hitmarker.mp3' + V
   };
 
   class BallisticAudio {
@@ -69,8 +70,19 @@
         if (!AC) return;
         this.ctx = new AC();
         this.master = this.ctx.createGain();
-        this.master.gain.value = 1.0;
-        this.master.connect(this.ctx.destination);
+        this.master.gain.value = 1.05;
+        if (this.ctx.createDynamicsCompressor) {
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -6;
+          comp.knee.value = 8;
+          comp.ratio.value = 6;
+          comp.attack.value = 0.002;
+          comp.release.value = 0.08;
+          this.master.connect(comp);
+          comp.connect(this.ctx.destination);
+        } else {
+          this.master.connect(this.ctx.destination);
+        }
       }
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});

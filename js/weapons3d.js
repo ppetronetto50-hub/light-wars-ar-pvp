@@ -241,6 +241,45 @@
       return norm;
     }
 
+    // Adds crisp 3D tactical 3-dot iron sights (rear U-notch + front sight post) directly on top of the slide/barrel
+    // Returns the exact sight-line Y height so ADS aligns dead-straight down the iron sights ("ferrolho da arma")!
+    _addIronSights(THREE, root, rearZ, frontZ, topY, widthScale) {
+      const s = widthScale || 1.0;
+      const sightMat = new THREE.MeshStandardMaterial({ color: 0x11151c, metalness: 0.7, roughness: 0.35 });
+      const rearDotMat = new THREE.MeshBasicMaterial({ color: 0xe2f8ff });
+      const frontDotMat = new THREE.MeshBasicMaterial({ color: 0x39ff14 }); // crisp tactical tritium green front post
+
+      const g = new THREE.Group();
+      // Rear sight left & right posts forming a clean U-notch
+      const notchHalf = 0.0062 * s;
+      const postW = 0.0048 * s;
+      const postH = 0.0072 * s;
+      const postD = 0.009 * s;
+      const rearL = new THREE.Mesh(new THREE.BoxGeometry(postW, postH, postD), sightMat);
+      rearL.position.set(-notchHalf - postW * 0.5, topY + postH * 0.42, rearZ);
+      const rearR = new THREE.Mesh(new THREE.BoxGeometry(postW, postH, postD), sightMat);
+      rearR.position.set(notchHalf + postW * 0.5, topY + postH * 0.42, rearZ);
+
+      // Luminous tritium rear dots facing the shooter (+Z)
+      const dotGeo = new THREE.BoxGeometry(0.0022 * s, 0.0022 * s, 0.0012);
+      const rDotL = new THREE.Mesh(dotGeo, rearDotMat);
+      rDotL.position.set(-notchHalf - postW * 0.5, topY + postH * 0.48, rearZ + postD * 0.52);
+      const rDotR = new THREE.Mesh(dotGeo, rearDotMat);
+      rDotR.position.set(notchHalf + postW * 0.5, topY + postH * 0.48, rearZ + postD * 0.52);
+
+      // Front sight blade + crisp luminous tritium center dot
+      const frontPost = new THREE.Mesh(new THREE.BoxGeometry(0.0032 * s, 0.0085 * s, 0.009 * s), sightMat);
+      frontPost.position.set(0, topY + 0.004 * s, frontZ);
+      const fDot = new THREE.Mesh(new THREE.BoxGeometry(0.0024 * s, 0.0024 * s, 0.0014), frontDotMat);
+      fDot.position.set(0, topY + 0.0056 * s, frontZ + 0.0048 * s);
+
+      g.add(rearL, rearR, rDotL, rDotR, frontPost, fDot);
+      root.add(g);
+
+      // Return exact sight-line Y (the center of the tritium dot alignment!)
+      return topY + 0.0052 * s;
+    }
+
     _loadCoreViewmodel(THREE) {
       if (!this.loader) return;
       this.loader.load(
@@ -254,10 +293,16 @@
             const root = new THREE.Group();
             const gun = this._wrapNormalizedGun(THREE, pistolMesh, 0.32, true);
             gun.rotation.set(0, Math.PI, 0);
-            gun.position.set(0, 0.01, -0.02);
+            gun.position.set(0, 0.0, -0.02);
             root.add(gun);
 
-            const flash = this._makeMuzzleFlash(THREE, 0, 0.045, -0.22, 0.95);
+            // Compute exact top of slide so ADS looks dead-straight down the pistol slide ("ferrolho")!
+            root.updateMatrixWorld(true);
+            const pBox = new THREE.Box3().setFromObject(gun);
+            const slideTopY = pBox.max.y - 0.005;
+            const sightY = this._addIronSights(THREE, root, pBox.max.z - 0.028, pBox.min.z + 0.022, slideTopY, 0.92);
+
+            const flash = this._makeMuzzleFlash(THREE, 0, slideTopY - 0.014, pBox.min.z - 0.04, 0.95);
             root.add(flash);
 
             root.visible = this.activeId === 'glock';
@@ -265,10 +310,11 @@
             this.models.glock = {
               root,
               flash,
-              ejectPos: new THREE.Vector3(0.032, 0.04, -0.03),
+              ejectPos: new THREE.Vector3(0.032, slideTopY - 0.01, -0.03),
               hipPos: new THREE.Vector3(0.115, -0.095, -0.37),
               hipRot: new THREE.Euler(0.03, 0.14, 0.02),
-              adsPos: new THREE.Vector3(0.0, -0.108, -0.34),
+              // Exact iron-sight eye alignment: camera looks straight through rear notch onto front post at (0,0)!
+              adsPos: new THREE.Vector3(0.0, -sightY, -0.29),
               adsRot: new THREE.Euler(0, 0, 0)
             };
           }
@@ -280,7 +326,12 @@
             gun.position.set(0, 0.0, -0.06);
             root.add(gun);
 
-            const flash = this._makeMuzzleFlash(THREE, 0, 0.028, -0.46, 1.3);
+            root.updateMatrixWorld(true);
+            const rBox = new THREE.Box3().setFromObject(gun);
+            const railTopY = rBox.max.y - 0.012;
+            const sightY = this._addIronSights(THREE, root, rBox.max.z - 0.22, rBox.min.z + 0.06, railTopY, 1.05);
+
+            const flash = this._makeMuzzleFlash(THREE, 0, railTopY - 0.045, rBox.min.z - 0.05, 1.3);
             root.add(flash);
 
             root.visible = this.activeId === 'm4a1';
@@ -288,10 +339,10 @@
             this.models.m4a1 = {
               root,
               flash,
-              ejectPos: new THREE.Vector3(0.04, 0.025, -0.04),
+              ejectPos: new THREE.Vector3(0.04, railTopY - 0.03, -0.04),
               hipPos: new THREE.Vector3(0.14, -0.115, -0.45),
               hipRot: new THREE.Euler(0.02, 0.1, 0.01),
-              adsPos: new THREE.Vector3(0.0, -0.125, -0.42),
+              adsPos: new THREE.Vector3(0.0, -sightY, -0.36),
               adsRot: new THREE.Euler(0, 0, 0)
             };
           }
@@ -314,11 +365,43 @@
         file,
         (gltf) => {
           const root = new THREE.Group();
+          const sceneObj = gltf.scene;
+
+          // Strip detached floating showcase attachments in ak47.glb so the rifle body centers cleanly on X=0
+          if (id === 'ak47') {
+            ['wrap', 'Mag_Big', 'Sillencer', 'Aim'].forEach((n) => {
+              const part = sceneObj.getObjectByName(n);
+              if (part && part.parent) part.parent.remove(part);
+            });
+          }
+
           const targetLen = id === 'shotgun' ? 0.76 : 0.72;
-          const gun = this._wrapNormalizedGun(THREE, gltf.scene, targetLen, id === 'shotgun');
+          const gun = this._wrapNormalizedGun(THREE, sceneObj, targetLen, id === 'shotgun');
           root.add(gun);
 
-          const flash = this._makeMuzzleFlash(THREE, 0, 0.022, -targetLen * 0.54, id === 'shotgun' ? 1.7 : 1.3);
+          root.updateMatrixWorld(true);
+          const gBox = new THREE.Box3().setFromObject(gun);
+
+          // Add a clean curved banana magazine under AK-47 receiver since detached showcase mag was removed
+          if (id === 'ak47') {
+            const magMat = new THREE.MeshStandardMaterial({ color: 0x222730, metalness: 0.72, roughness: 0.42 });
+            const mag = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.135, 0.056), magMat);
+            mag.position.set(0, gBox.min.y + 0.035, -0.02);
+            mag.rotation.x = -0.22;
+            root.add(mag);
+          }
+
+          const topY = gBox.max.y - (id === 'shotgun' ? 0.01 : 0.008);
+          const sightY = this._addIronSights(
+            THREE,
+            root,
+            gBox.max.z - (id === 'shotgun' ? 0.24 : 0.22),
+            gBox.min.z + 0.045,
+            topY,
+            1.0
+          );
+
+          const flash = this._makeMuzzleFlash(THREE, 0, topY - 0.025, gBox.min.z - 0.05, id === 'shotgun' ? 1.7 : 1.3);
           root.add(flash);
 
           root.visible = this.activeId === id;
@@ -327,10 +410,10 @@
           this.models[id] = {
             root,
             flash,
-            ejectPos: new THREE.Vector3(0.04, 0.02, -0.04),
+            ejectPos: new THREE.Vector3(0.04, topY - 0.02, -0.04),
             hipPos: new THREE.Vector3(0.14, -0.115, -0.45),
             hipRot: new THREE.Euler(0.02, 0.1, 0.01),
-            adsPos: new THREE.Vector3(0.0, -0.115, -0.42),
+            adsPos: new THREE.Vector3(0.0, -sightY, -0.35),
             adsRot: new THREE.Euler(0, 0, 0)
           };
           this.lazyStatus[id] = 'ready';
@@ -492,19 +575,21 @@
       const ry = m.hipRot.y + (m.adsRot.y - m.hipRot.y) * this.ads;
       const rz = m.hipRot.z + (m.adsRot.z - m.hipRot.z) * this.ads;
 
+      const swayDamp = 1 - this.ads * 0.86;
       this.weaponPivot.position.set(
-        px + bx + this.swayX * (1 - this.ads * 0.6),
-        py + by + relY + this.swayY * (1 - this.ads * 0.6) - this.recoilKick * 0.1,
+        px + bx + this.swayX * swayDamp,
+        py + by + relY + this.swayY * swayDamp - this.recoilKick * 0.08,
         pz + this.recoilKick
       );
 
-      const rollEffect = this.tiltRoll * (1 - this.ads * 0.45);
-      const pitchEffect = this.tiltPitch * (1 - this.ads * 0.55);
+      // Keep full responsive phone canting during hipfire; stabilize tightly around sight-line during ADS!
+      const rollEffect = this.tiltRoll * (1 - this.ads * 0.82);
+      const pitchEffect = this.tiltPitch * (1 - this.ads * 0.85);
 
       this.weaponPivot.rotation.set(
-        rx + this.recoilPitch + relPitch + pitchEffect + this.swayY * 1.2,
-        ry - this.swayX * 1.5,
-        rz + rollEffect + relRoll + this.recoilRoll - this.swayX * 1.0
+        rx + this.recoilPitch + relPitch + pitchEffect + this.swayY * 1.1 * swayDamp,
+        ry - this.swayX * 1.4 * swayDamp,
+        rz + rollEffect + relRoll + this.recoilRoll - this.swayX * 0.9 * swayDamp
       );
 
       if (this.muzzleAlpha > 0) {

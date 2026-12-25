@@ -382,7 +382,7 @@
     }
     #hud-screen.active { display: block; }
 
-    /* Left Rail: Pause || + 500 + Vertical Sleek White HP Bar */
+    /* Left Rail: Pause || + Fullscreen + 500 + Vertical Sleek White HP Bar */
     .hud-left-rail {
       position: absolute;
       top: calc(14px + var(--safe-top));
@@ -394,7 +394,13 @@
       z-index: 4;
     }
 
-    #pause-btn {
+    .hud-left-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-icon-btn {
       pointer-events: auto;
       width: 42px;
       height: 42px;
@@ -406,8 +412,10 @@
       place-items: center;
       cursor: pointer;
       touch-action: none;
+      transition: transform 0.08s, background-color 0.14s, border-color 0.14s;
     }
-    #pause-btn:active { transform: scale(0.92); }
+    .hud-icon-btn:active { transform: scale(0.92); }
+    .hud-icon-btn.active-fs { border-color: var(--emerald); color: #6ee7b7; background: rgba(16, 185, 129, 0.22); }
 
     .hp-column { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-left: 2px; }
 
@@ -463,7 +471,7 @@
     .hud-bravo-score { color: #fca5a5; }
     .hud-gg-tier { color: #fde68a; }
 
-    /* Right Rail: Ammo Counter + Segmented Bullets + Red Lightning Reload */
+    /* Right Rail: Ammo Counter + Segmented Bullets */
     .hud-right-rail {
       position: absolute;
       top: calc(16px + var(--safe-top));
@@ -506,24 +514,7 @@
     .bullet-tick.heavy { height: 8px; width: 16px; }
     .bullet-tick.spent { opacity: 0.16; transform: scaleX(0.65); }
 
-    #reload-bolt-btn {
-      pointer-events: auto;
-      margin-top: 4px;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: none;
-      background: transparent;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      touch-action: none;
-      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
-    }
-    #reload-bolt-btn.pulse { animation: boltPulse 0.7s infinite alternate; }
-    @keyframes boltPulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.22); opacity: 1; } }
-
-    /* Bottom-Left MIRAR & Bottom-Right ATIRAR */
+    /* Bottom-Left MIRAR, Bottom-Right RELOAD + ATIRAR */
     .combat-circle-btn {
       pointer-events: auto;
       position: absolute;
@@ -546,13 +537,33 @@
       cursor: pointer;
       touch-action: none;
       z-index: 4;
-      transition: transform 0.07s, background-color 0.12s;
+      transition: transform 0.07s, background-color 0.12s, border-color 0.14s;
     }
 
     #btn-aim { left: calc(26px + var(--safe-left)); flex-direction: column; gap: 3px; }
     #btn-aim.active-ads { background: rgba(239, 68, 68, 0.34); border-color: #ffffff; }
     #fire-btn { right: calc(26px + var(--safe-right)); width: 88px; height: 88px; font-size: 13px; }
     #fire-btn:active, #fire-btn.firing { transform: scale(0.91); background: rgba(239, 68, 68, 0.44); }
+
+    #btn-reload {
+      right: calc(130px + var(--safe-right));
+      bottom: calc(28px + var(--safe-bottom));
+      width: 62px;
+      height: 62px;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 9px;
+      font-style: normal;
+      letter-spacing: 0.06em;
+    }
+    #btn-reload:active { transform: scale(0.91); background: rgba(245, 158, 11, 0.36); }
+    #btn-reload.low-ammo {
+      border-color: #f59e0b;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.24);
+      animation: reloadPulse 0.8s infinite alternate;
+    }
+    @keyframes reloadPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
 
     /* Authentic Fullscreen Telescopic Sniper Scope Overlay (visible ONLY when MIRAR active with Sniper!) */
     #sniper-scope-overlay {
@@ -563,17 +574,6 @@
       pointer-events: none;
     }
     #sniper-scope-overlay.active { display: block; }
-
-    /* Red-Dot Optic Overlay for Non-Sniper ADS */
-    #ads-optic-reticle {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      display: none;
-      pointer-events: none;
-      z-index: 3;
-    }
 
     #reload-status {
       position: absolute;
@@ -707,6 +707,7 @@
     @media (max-height: 430px) {
       .combat-circle-btn { width: 74px; height: 74px; font-size: 11px; bottom: calc(14px + var(--safe-bottom)); }
       #fire-btn { width: 78px; height: 78px; }
+      #btn-reload { width: 56px; height: 56px; right: calc(116px + var(--safe-right)); bottom: calc(20px + var(--safe-bottom)); font-size: 8.5px; }
       .hp-vtrack { height: 105px; }
     }
   </style>
@@ -750,9 +751,17 @@
             <div class="brand-sub">PvP Tático · Armas 3D &amp; Sons Reais · Android &amp; iPhone</div>
           </div>
         </div>
-        <div id="net-badge-home" class="net-badge">
-          <span class="net-dot"></span>
-          <span class="net-label">Conectando...</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="home-fullscreen-btn" type="button" class="btn btn-sm" aria-label="Tela Cheia">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+            </svg>
+            <span class="fs-label">Tela Cheia</span>
+          </button>
+          <div id="net-badge-home" class="net-badge">
+            <span class="net-dot"></span>
+            <span class="net-label">Conectando...</span>
+          </div>
         </div>
       </header>
 
@@ -943,23 +952,21 @@
       </svg>
     </div>
 
-    <!-- Clean Red-Dot Optic Overlay for Non-Sniper ADS -->
-    <div id="ads-optic-reticle">
-      <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
-        <circle cx="22" cy="22" r="14" stroke="rgba(239,68,68,0.52)" stroke-width="1.2"/>
-        <path d="M22 4v5M22 35v5M4 22h5M35 22h5" stroke="rgba(239,68,68,0.62)" stroke-width="1.2" stroke-linecap="round"/>
-        <circle cx="22" cy="22" r="2.4" fill="#ff2b2b"/>
-      </svg>
-    </div>
-
-    <!-- Left Rail: Pause || + 500 + Vertical White HP Bar -->
+    <!-- Left Rail: Pause || + Fullscreen + 500 + Vertical White HP Bar -->
     <div class="hud-left-rail">
-      <button id="pause-btn" type="button" aria-label="Pausar">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="6" y="4" width="4" height="16" rx="1"/>
-          <rect x="14" y="4" width="4" height="16" rx="1"/>
-        </svg>
-      </button>
+      <div class="hud-left-controls">
+        <button id="pause-btn" type="button" class="hud-icon-btn" aria-label="Pausar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+        </button>
+        <button id="hud-fullscreen-btn" type="button" class="hud-icon-btn" aria-label="Tela Cheia" title="Tela Cheia">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+      </div>
       <div class="hp-column">
         <div id="hp-number" class="mono">500</div>
         <div class="hp-vtrack"><div id="hp-vfill"></div></div>
@@ -973,23 +980,18 @@
       <span id="hud-score-right" class="hud-bravo-score">TOP 0</span>
     </div>
 
-    <!-- Right Rail: Ammo Counter + Vertical Bullets + Red Lightning Reload -->
+    <!-- Right Rail: Ammo Counter + Vertical Bullets -->
     <div class="hud-right-rail">
       <div id="ammo-readout" class="mono" title="Toque para recarregar">
         <span id="ammo-cur">17</span><span id="ammo-max">/17</span>
       </div>
       <div id="ammo-ticks"></div>
-      <button id="reload-bolt-btn" type="button" aria-label="Recarregar" title="Recarregar">
-        <svg width="19" height="25" viewBox="0 0 20 26" fill="#ef4444">
-          <polygon points="12,0 2,14 9,14 7,26 18,11 11,11"/>
-        </svg>
-      </button>
     </div>
 
     <div id="kill-feed"></div>
     <div id="reload-status">RECARREGANDO...</div>
 
-    <!-- Bottom Left MIRAR & Bottom Right ATIRAR -->
+    <!-- Bottom Left MIRAR & Bottom Right RELOAD + ATIRAR -->
     <button id="btn-aim" type="button" class="combat-circle-btn" aria-label="Mirar com a arma">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <circle cx="12" cy="12" r="6"/>
@@ -998,6 +1000,15 @@
       </svg>
       <span id="aim-btn-label">MIRAR</span>
     </button>
+
+    <button id="btn-reload" type="button" class="combat-circle-btn" aria-label="Recarregar arma" title="Recarregar (R)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </svg>
+      <span>RELOAD</span>
+    </button>
+
     <button id="fire-btn" type="button" class="combat-circle-btn">ATIRAR</button>
   </div>
 
@@ -1015,7 +1026,11 @@
       </div>
 
       <div class="btn-row">
+        <button id="pause-fullscreen-btn" type="button" class="btn btn-sm">Tela Cheia</button>
         <button id="pause-recenter-btn" type="button" class="btn btn-sm">Centralizar Inclinação</button>
+      </div>
+
+      <div class="btn-row">
         <button id="pause-vision-btn" type="button" class="btn btn-sm">Alternar Câmera / 3D</button>
       </div>
 
@@ -1054,8 +1069,8 @@
 
   <script src="./vendor/three.min.js"></script>
   <script src="./vendor/GLTFLoader.js"></script>
-  <script src="./js/audio.js"></script>
-  <script src="./js/weapons3d.js"></script>
+  <script src="./js/audio.js?v=5"></script>
+  <script src="./js/weapons3d.js?v=5"></script>
   <script>
   (() => {
     'use strict';
@@ -1742,7 +1757,8 @@
       $('ammo-max').textContent = '/' + wCfg.magSize;
       const isLow = state.ammo <= Math.ceil(wCfg.magSize * 0.25);
       curEl.classList.toggle('low', isLow);
-      $('reload-bolt-btn').classList.toggle('pulse', isLow || state.ammo === 0);
+      const reloadBtn = $('btn-reload');
+      if (reloadBtn) reloadBtn.classList.toggle('low-ammo', isLow || state.ammo === 0);
 
       const ticks = $('ammo-ticks').children;
       const spent = wCfg.magSize - state.ammo;
@@ -1757,7 +1773,6 @@
 
       const isSniper = Boolean(WEAPONS[state.me.weapon].isSniper);
       $('sniper-scope-overlay').classList.toggle('active', state.aiming && isSniper);
-      $('ads-optic-reticle').style.display = (state.aiming && !isSniper) ? 'block' : 'none';
       weapon3d.setAds(state.aiming);
     }
 
@@ -2359,7 +2374,7 @@
       });
 
       $('create-room-btn').onclick = () => { enterRoom(generateRoomCode(), true); showToast('Sala criada! Envie o código aos amigos.'); };
-      $('quick-practice-btn').onclick = () => { enterRoom(generateRoomCode(), true); addTrainingBot(); addTrainingBot(); startCountdownAndMatch(Date.now() + state.matchDurationSec * 1000); };
+      $('quick-practice-btn').onclick = () => { enterFullscreen(true); enterRoom(generateRoomCode(), true); addTrainingBot(); addTrainingBot(); startCountdownAndMatch(Date.now() + state.matchDurationSec * 1000); };
       $('join-room-btn').onclick = () => {
         const c = ($('join-code-input').value || '').trim().toUpperCase();
         if (c.length < 4) return showToast('Digite o código de 4 letras.');
@@ -2385,7 +2400,72 @@
       $('lobby-vision-select').onchange = (e) => { state.visionMode = e.target.value; $('vision-mode-select').value = state.visionMode; };
       $('match-duration-select').onchange = (e) => { state.matchDurationSec = Number(e.target.value) || 180; broadcastPresence(); };
       $('add-bot-btn').onclick = () => { addTrainingBot(); renderLobby(); };
+      function isFullscreenActive() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function updateFullscreenUI() {
+        const active = isFullscreenActive();
+        const hudFs = $('hud-fullscreen-btn');
+        if (hudFs) {
+          hudFs.classList.toggle('active-fs', active);
+          hudFs.title = active ? 'Sair da Tela Cheia' : 'Tela Cheia';
+          hudFs.innerHTML = active
+            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>'
+            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+        }
+        const homeFsLbl = document.querySelector('#home-fullscreen-btn .fs-label');
+        if (homeFsLbl) homeFsLbl.textContent = active ? 'Sair Tela Cheia' : 'Tela Cheia';
+        const pauseFs = $('pause-fullscreen-btn');
+        if (pauseFs) pauseFs.textContent = active ? 'Sair da Tela Cheia' : 'Tela Cheia';
+      }
+
+      async function enterFullscreen(silent) {
+        if (isFullscreenActive()) return true;
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) {
+          if (!silent) showToast('No iPhone: Compartilhar → Adicionar à Tela de Início para tela cheia sem barra!');
+          return false;
+        }
+        try {
+          await req.call(el, { navigationUI: 'hide' });
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+          updateFullscreenUI();
+          return true;
+        } catch (_) {
+          if (!silent) showToast('No iPhone: Compartilhar → Adicionar à Tela de Início para tela cheia!');
+          return false;
+        }
+      }
+
+      async function toggleFullscreen() {
+        if (isFullscreenActive()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) { try { await exit.call(document); } catch (_) {} }
+          updateFullscreenUI();
+        } else {
+          await enterFullscreen(false);
+        }
+      }
+
+      document.addEventListener('fullscreenchange', updateFullscreenUI);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+      $('home-fullscreen-btn').onclick = () => toggleFullscreen();
+      $('hud-fullscreen-btn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        toggleFullscreen();
+      });
+      $('pause-fullscreen-btn').onclick = () => {
+        toggleFullscreen();
+        $('pause-modal').classList.remove('active');
+      };
+      updateFullscreenUI();
+
       $('start-match-btn').onclick = () => {
+        enterFullscreen(true);
         if (!getEnemyPlayers().length) { addTrainingBot(); showToast('Bot adicionado automaticamente para iniciar!'); }
         const endAt = Date.now() + state.matchDurationSec * 1000 + 2800;
         sendEvent('start_match', { mode: state.mode, matchDurationSec: state.matchDurationSec, players: state.players, matchEndAt: endAt });
@@ -2415,7 +2495,11 @@
         renderLobby();
       };
 
-      $('reload-bolt-btn').onclick = startReload;
+      $('btn-reload').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sfx.unlock();
+        startReload();
+      });
       $('ammo-readout').onclick = startReload;
 
       $('btn-aim').addEventListener('pointerdown', (e) => {
