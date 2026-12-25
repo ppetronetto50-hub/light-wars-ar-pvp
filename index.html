@@ -877,7 +877,7 @@
         <div id="lobby-weapon-grid" class="weapon-grid"></div>
         <div id="lobby-gg-box" style="display:none;">
           <p class="helper-note" style="margin-bottom:10px;">
-            Todos começam na <strong>Pistola 9mm</strong>. Quanto melhor a arma, mais abates você precisa para subir de nível — vença completando a <strong>Sniper</strong>!
+            Todos começam na <strong>USP 9mm</strong>. Quanto melhor a arma, mais abates você precisa para subir de nível — vença completando a <strong>AWP Sniper</strong>!
           </p>
           <div id="lobby-gg-ladder" class="gg-ladder"></div>
         </div>
@@ -1069,60 +1069,99 @@
 
   <script src="./vendor/three.min.js"></script>
   <script src="./vendor/GLTFLoader.js"></script>
-  <script src="./js/audio.js?v=5"></script>
-  <script src="./js/weapons3d.js?v=5"></script>
+  <script src="./js/audio.js?v=6"></script>
+  <script src="./js/weapons3d.js?v=6"></script>
   <script>
   (() => {
     'use strict';
 
     // =========================================================================
-    // 1. REAL FIREARMS & GUN GAME ESCALATION LADDER (500 HP SCALE)
+    // 1. 10 REAL FIREARMS & GUN GAME ESCALATION LADDER (500 HP SCALE)
     // =========================================================================
     const MAX_HP = 500;
     const WEAPONS = {
-      glock: {
-        id: 'glock',
-        name: 'Pistola 9mm',
-        caliber: '9mm · Semi-Auto',
-        magSize: 17,
-        damage: 64,
+      usp: {
+        id: 'usp',
+        name: 'USP 9mm',
+        caliber: '9mm · Pistola Tática',
+        magSize: 15,
+        damage: 66,
         headMult: 1.85,
-        fireRateMs: 175,
+        fireRateMs: 170,
         auto: false,
-        reloadMs: 1300,
+        reloadMs: 1280,
         reticleRadius: 0.085,
         adsZoom: 1.3
       },
+      m1911: {
+        id: 'm1911',
+        name: 'Colt 1911 .45',
+        caliber: '.45 ACP · Pesada',
+        magSize: 8,
+        damage: 94,
+        headMult: 1.9,
+        fireRateMs: 215,
+        auto: false,
+        reloadMs: 1350,
+        reticleRadius: 0.082,
+        adsZoom: 1.32
+      },
+      mp5: {
+        id: 'mp5',
+        name: 'MP5 9mm',
+        caliber: 'SMG · 9mm Auto',
+        magSize: 30,
+        damage: 54,
+        headMult: 1.75,
+        fireRateMs: 88,
+        auto: true,
+        reloadMs: 1550,
+        reticleRadius: 0.088,
+        adsZoom: 1.36
+      },
+      vector: {
+        id: 'vector',
+        name: 'KRISS Vector',
+        caliber: 'SMG · Alta Cadência',
+        magSize: 25,
+        damage: 50,
+        headMult: 1.7,
+        fireRateMs: 68,
+        auto: true,
+        reloadMs: 1500,
+        reticleRadius: 0.09,
+        adsZoom: 1.35
+      },
       shotgun: {
         id: 'shotgun',
-        name: 'Shotgun Cal. 12',
+        name: 'Mossberg 500',
         caliber: '12GA · Pump-Action',
-        magSize: 8,
-        damage: 210,
+        magSize: 6,
+        damage: 225,
         headMult: 1.5,
-        fireRateMs: 760,
+        fireRateMs: 780,
         auto: false,
-        reloadMs: 1750,
+        reloadMs: 1800,
         reticleRadius: 0.145,
         adsZoom: 1.24
       },
-      ak47: {
-        id: 'ak47',
-        name: 'AK-47',
-        caliber: '7.62mm · Automático',
-        magSize: 30,
-        damage: 88,
-        headMult: 1.85,
-        fireRateMs: 122,
-        auto: true,
-        reloadMs: 1750,
-        reticleRadius: 0.078,
-        adsZoom: 1.45
+      autoshotgun: {
+        id: 'autoshotgun',
+        name: 'Auto Shotgun 12',
+        caliber: '12GA · Semi-Auto',
+        magSize: 8,
+        damage: 165,
+        headMult: 1.45,
+        fireRateMs: 360,
+        auto: false,
+        reloadMs: 1850,
+        reticleRadius: 0.14,
+        adsZoom: 1.24
       },
       m4a1: {
         id: 'm4a1',
         name: 'M4A1 Carbine',
-        caliber: '5.56mm · Automático',
+        caliber: '5.56mm · Preciso',
         magSize: 30,
         damage: 76,
         headMult: 1.8,
@@ -1132,29 +1171,57 @@
         reticleRadius: 0.072,
         adsZoom: 1.5
       },
+      ak47: {
+        id: 'ak47',
+        name: 'AK-47',
+        caliber: '7.62mm · Clássico',
+        magSize: 30,
+        damage: 88,
+        headMult: 1.85,
+        fireRateMs: 122,
+        auto: true,
+        reloadMs: 1750,
+        reticleRadius: 0.078,
+        adsZoom: 1.46
+      },
+      scar: {
+        id: 'scar',
+        name: 'FN SCAR-H',
+        caliber: '7.62×51 · Fuzil Pesado',
+        magSize: 20,
+        damage: 108,
+        headMult: 1.85,
+        fireRateMs: 145,
+        auto: true,
+        reloadMs: 1800,
+        reticleRadius: 0.07,
+        adsZoom: 1.55
+      },
       sniper: {
         id: 'sniper',
-        name: 'Sniper .308',
-        caliber: 'Bolt-Action · Luneta',
+        name: 'AWP Sniper',
+        caliber: '.338 · Luneta 8x',
         magSize: 5,
-        damage: 310,
-        headMult: 1.7,
-        fireRateMs: 1150,
+        damage: 340,
+        headMult: 1.75,
+        fireRateMs: 1180,
         auto: false,
-        reloadMs: 1900,
+        reloadMs: 1950,
         reticleRadius: 0.06,
-        adsZoom: 2.55,
+        adsZoom: 2.6,
         isSniper: true
       }
     };
-    const WEAPON_ORDER = ['glock', 'shotgun', 'ak47', 'm4a1', 'sniper'];
+    const WEAPON_ORDER = ['usp', 'm1911', 'mp5', 'vector', 'shotgun', 'autoshotgun', 'm4a1', 'ak47', 'scar', 'sniper'];
 
     // Gun Game progression: the stronger the weapon, the more kills required to advance!
     const GUN_GAME_LADDER = [
-      { weapon: 'glock',   killsNeeded: 1 },
+      { weapon: 'usp',     killsNeeded: 1 },
+      { weapon: 'm1911',   killsNeeded: 1 },
+      { weapon: 'mp5',     killsNeeded: 2 },
       { weapon: 'shotgun', killsNeeded: 2 },
-      { weapon: 'ak47',    killsNeeded: 3 },
-      { weapon: 'm4a1',    killsNeeded: 4 },
+      { weapon: 'm4a1',    killsNeeded: 3 },
+      { weapon: 'scar',    killsNeeded: 4 },
       { weapon: 'sniper',  killsNeeded: 5 }
     ];
 
@@ -1327,7 +1394,7 @@
     let prevCropGray = null;
 
     const myId = 'p_' + Math.random().toString(36).slice(2, 9);
-    const savedWeapon = WEAPONS[localStorage.getItem('lw_weapon_v3')] ? localStorage.getItem('lw_weapon_v3') : 'glock';
+    const savedWeapon = WEAPONS[localStorage.getItem('lw_weapon_v3')] ? localStorage.getItem('lw_weapon_v3') : 'usp';
 
     const state = {
       screen: 'home',
@@ -2158,7 +2225,7 @@
         const c = SHIRT_COLORS.find(x => x.id === p.color) || SHIRT_COLORS[0];
         const tc = isGG ? 'team-gg' : (state.mode === 'teams' ? (p.team === 'bravo' ? 'team-bravo' : 'team-alpha') : 'team-ffa');
         const tt = isGG ? 'GUN' : (state.mode === 'teams' ? (p.team === 'bravo' ? 'BRAVO' : 'ALPHA') : 'FFA');
-        const wLabel = isGG ? 'Pistola 9mm' : (WEAPONS[p.weapon] ? WEAPONS[p.weapon].name : 'Pistola 9mm');
+        const wLabel = isGG ? 'USP 9mm' : (WEAPONS[p.weapon] ? WEAPONS[p.weapon].name : 'USP 9mm');
         const row = document.createElement('div');
         row.className = 'player-row';
         row.innerHTML = `
@@ -2213,7 +2280,7 @@
       const id = 'bot_' + Math.random().toString(36).slice(2, 6);
       state.players[id] = {
         id, name: names[n % names.length], team: state.me.team === 'alpha' ? 'bravo' : 'alpha',
-        color: 'white', weapon: 'glock', ready: true, hp: MAX_HP, alive: true, kills: 0, deaths: 0, isBot: true, isHost: false
+        color: 'white', weapon: 'usp', ready: true, hp: MAX_HP, alive: true, kills: 0, deaths: 0, isBot: true, isHost: false
       };
     }
 
@@ -2264,7 +2331,7 @@
       state.me.ggTier = 0; state.me.ggTierKills = 0;
       state.gunGameWinnerName = null;
 
-      // In Gun Game everyone starts at Level 1 (Pistola 9mm); otherwise use weapon locked in Lobby!
+      // In Gun Game everyone starts at Level 1 (USP 9mm); otherwise use weapon locked in Lobby!
       if (state.mode === 'gungame') {
         weapon3d.preloadAll();
         equipWeaponInternal(GUN_GAME_LADDER[0].weapon);
@@ -2284,7 +2351,7 @@
 
       $('countdown-overlay').classList.add('active');
       $('countdown-sub').textContent = state.mode === 'gungame'
-        ? 'GUN GAME: Comece na Pistola 9mm e suba até a Sniper!'
+        ? 'GUN GAME: Comece na USP 9mm e suba até a AWP Sniper!'
         : `Arma equipada: ${WEAPONS[state.me.weapon].name}`;
 
       let c = 3; $('countdown-num').textContent = c; sfx.playBeep(false);
