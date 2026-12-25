@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#090d12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Light Wars AR PvP — Tiro em Realidade Aumentada no navegador para Android e iPhone com armas 3D realistas, inclinação pelo giroscópio e som de tiro realista." />
+  <meta name="description" content="Light Wars AR PvP — Jogo de tiro tático em Realidade Aumentada no navegador (Android e iPhone) com armas 3D, sons reais de disparo e modo Gun Game." />
   <title>LIGHT WARS AR — PvP Tático</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d12'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23f1f5f9' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ef4444'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #090d12;
-      --surface: rgba(13, 18, 25, 0.9);
+      --surface: rgba(13, 18, 25, 0.92);
       --surface-solid: #10161f;
       --surface-elevated: #182230;
       --border: rgba(148, 163, 184, 0.2);
@@ -34,10 +34,7 @@
       --safe-right: env(safe-area-inset-right, 0px);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       margin: 0;
@@ -58,7 +55,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Fullscreen Live Camera + AR 2D + Three.js 3D Weapon Stack */
+    /* Fullscreen Live Camera + 2D Layer + Three.js 3D Weapon Layer */
     #stage-layer {
       position: fixed;
       inset: 0;
@@ -107,17 +104,14 @@
       flex-direction: column;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      background: radial-gradient(circle at 50% 0%, rgba(20, 28, 38, 0.9) 0%, rgba(9, 13, 18, 0.97) 72%);
+      background: radial-gradient(circle at 50% 0%, rgba(20, 28, 38, 0.92) 0%, rgba(9, 13, 18, 0.98) 72%);
       padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(16px + var(--safe-left));
     }
-
-    .screen.active {
-      display: flex;
-    }
+    .screen.active { display: flex; }
 
     .shell {
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -133,11 +127,7 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .brand-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand-title-wrap { display: flex; align-items: center; gap: 10px; }
 
     .brand-mark {
       width: 38px;
@@ -159,10 +149,7 @@
       color: var(--text);
     }
 
-    .brand-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .brand-sub { font-size: 12px; color: var(--muted); }
 
     .net-badge {
       display: inline-flex;
@@ -177,7 +164,6 @@
       color: var(--muted);
       white-space: nowrap;
     }
-
     .net-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
     .net-badge.online .net-dot { background: var(--emerald); }
     .net-badge.online { color: #d1fae5; }
@@ -188,8 +174,6 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
     }
 
     .panel-title {
@@ -229,16 +213,8 @@
       font-weight: 600;
       outline: none;
     }
-
     input[type="text"]:focus, select:focus { border-color: var(--accent); }
-
-    input.code-input {
-      text-transform: uppercase;
-      letter-spacing: 0.22em;
-      text-align: center;
-      font-size: 18px;
-      font-weight: 800;
-    }
+    input.code-input { text-transform: uppercase; letter-spacing: 0.22em; text-align: center; font-size: 18px; font-weight: 800; }
 
     .btn {
       display: inline-flex;
@@ -258,7 +234,6 @@
       -webkit-user-select: none;
       transition: transform 0.08s, background 0.15s;
     }
-
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: #f8fafc; border-color: #f8fafc; color: #090d12; }
@@ -269,10 +244,13 @@
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
     .btn-row > .btn { flex: 1 1 140px; }
 
-    .seg-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    /* 3-mode selector (FFA / Times / Gun Game) */
+    .seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 440px) { .seg-group { grid-template-columns: 1fr; } }
+
     .seg-btn {
-      min-height: 44px;
-      padding: 8px 10px;
+      min-height: 48px;
+      padding: 8px 8px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-solid);
@@ -285,12 +263,14 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
+      text-align: center;
     }
     .seg-btn small { font-size: 11px; font-weight: 500; opacity: 0.78; }
     .seg-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
 
+    /* 5-weapon Grid */
     .weapon-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    @media (min-width: 600px) { .weapon-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 600px) { .weapon-grid { grid-template-columns: repeat(5, 1fr); } }
 
     .weapon-card {
       padding: 10px;
@@ -300,7 +280,7 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       text-align: left;
       color: var(--text);
     }
@@ -308,6 +288,32 @@
     .weapon-name { font-size: 13px; font-weight: 800; }
     .weapon-tag { font-size: 11px; color: var(--muted); }
     .weapon-meta { font-size: 11px; color: #cbd5e1; font-weight: 700; }
+
+    /* Gun Game Ladder Preview in Lobby */
+    .gg-ladder {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .gg-step {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gg-step-kills {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: #fde68a;
+      font-size: 11px;
+    }
 
     .color-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .color-chip {
@@ -355,6 +361,7 @@
     .team-alpha { background: var(--cyan-dim); color: #67e8f9; }
     .team-bravo { background: var(--crimson-dim); color: #fca5a5; }
     .team-ffa { background: var(--accent-dim); color: #fde68a; }
+    .team-gg { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
     .player-name { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ready-tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: var(--muted); }
     .ready-tag.is-ready { background: var(--emerald-dim); color: #6ee7b7; }
@@ -362,7 +369,7 @@
     .calib-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 
     /* ===================================================================== */
-    /* MINIMAL REALISTIC FPS HUD — MATCHING USER'S LIGHT WARS AR REFERENCE   */
+    /* ULTRA-POLISHED MINIMAL FPS HUD (ZERO TARGET BOXES, ZERO CLUTTER)      */
     /* ===================================================================== */
     #hud-screen {
       position: fixed;
@@ -373,12 +380,9 @@
       user-select: none;
       -webkit-user-select: none;
     }
+    #hud-screen.active { display: block; }
 
-    #hud-screen.active {
-      display: block;
-    }
-
-    /* Top-Left: Circular Pause + 500 HP + Vertical Sleek White Bar */
+    /* Left Rail: Pause || + 500 + Vertical Sleek White HP Bar */
     .hud-left-rail {
       position: absolute;
       top: calc(14px + var(--safe-top));
@@ -387,45 +391,39 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 12px;
+      z-index: 4;
     }
 
     #pause-btn {
       pointer-events: auto;
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
-      border: 1.8px solid rgba(255, 255, 255, 0.88);
-      background: rgba(12, 18, 26, 0.44);
+      border: 1.6px solid rgba(255, 255, 255, 0.88);
+      background: rgba(10, 15, 22, 0.42);
       color: #ffffff;
       display: grid;
       place-items: center;
       cursor: pointer;
       touch-action: none;
     }
-
     #pause-btn:active { transform: scale(0.92); }
 
-    .hp-column {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      margin-left: 2px;
-    }
+    .hp-column { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-left: 2px; }
 
     #hp-number {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       color: #ffffff;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
       letter-spacing: 0.02em;
     }
 
     .hp-vtrack {
-      width: 6px;
+      width: 5px;
       height: clamp(110px, 30vh, 175px);
       border-radius: 99px;
-      background: rgba(15, 23, 32, 0.45);
+      background: rgba(10, 15, 22, 0.42);
       border: 1px solid rgba(255, 255, 255, 0.22);
       overflow: hidden;
       display: flex;
@@ -439,15 +437,10 @@
       background: #ffffff;
       border-radius: 99px;
       transition: height 0.14s ease-out, background-color 0.2s;
-      box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
     }
+    #hp-vfill.low { background: #ef4444; }
 
-    #hp-vfill.low {
-      background: #ef4444;
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
-    }
-
-    /* Top-Center: Discreet Minimal Score & Timer */
+    /* Top Center: Razor-Clean Minimal Score & Timer */
     .hud-top-center {
       position: absolute;
       top: calc(14px + var(--safe-top));
@@ -458,17 +451,19 @@
       gap: 12px;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(9, 13, 18, 0.48);
+      background: rgba(9, 13, 18, 0.45);
       font-weight: 800;
-      font-size: 13px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
+      z-index: 4;
     }
-
     .hud-alpha-score { color: #67e8f9; }
     .hud-bravo-score { color: #fca5a5; }
+    .hud-gg-tier { color: #fde68a; }
 
-    /* Top-Right: 17/17 Counter + Vertical Segmented Bullets + Red Lightning Reload */
+    /* Right Rail: Ammo Counter + Segmented Bullets + Red Lightning Reload */
     .hud-right-rail {
       position: absolute;
       top: calc(16px + var(--safe-top));
@@ -477,6 +472,7 @@
       flex-direction: column;
       align-items: flex-end;
       gap: 6px;
+      z-index: 4;
     }
 
     #ammo-readout {
@@ -485,22 +481,11 @@
       display: flex;
       align-items: baseline;
       gap: 2px;
-      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
     }
-
-    #ammo-cur {
-      font-size: 20px;
-      font-weight: 900;
-      color: #ffffff;
-    }
-
+    #ammo-cur { font-size: 20px; font-weight: 900; color: #ffffff; }
     #ammo-cur.low { color: #ef4444; }
-
-    #ammo-max {
-      font-size: 12px;
-      font-weight: 700;
-      color: rgba(255, 255, 255, 0.75);
-    }
+    #ammo-max { font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.72); }
 
     #ammo-ticks {
       display: flex;
@@ -509,25 +494,17 @@
       gap: 3px;
       padding-right: 2px;
     }
-
     .bullet-tick {
       width: 14px;
       height: 5px;
       border-radius: 1.5px;
       background: #ffffff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
       transition: opacity 0.1s, transform 0.1s;
     }
-
-    .bullet-tick.thin {
-      height: 3px;
-      width: 13px;
-    }
-
-    .bullet-tick.spent {
-      opacity: 0.18;
-      transform: scaleX(0.65);
-    }
+    .bullet-tick.thin { height: 3px; width: 13px; }
+    .bullet-tick.heavy { height: 8px; width: 16px; }
+    .bullet-tick.spent { opacity: 0.16; transform: scaleX(0.65); }
 
     #reload-bolt-btn {
       pointer-events: auto;
@@ -543,127 +520,102 @@
       touch-action: none;
       filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
     }
+    #reload-bolt-btn.pulse { animation: boltPulse 0.7s infinite alternate; }
+    @keyframes boltPulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.22); opacity: 1; } }
 
-    #reload-bolt-btn.pulse {
-      animation: boltPulse 0.7s infinite alternate;
-    }
-
-    @keyframes boltPulse {
-      from { transform: scale(1); opacity: 0.8; }
-      to { transform: scale(1.22); opacity: 1; }
-    }
-
-    /* Bottom-Left Circular MIRAR Button & Bottom-Right Circular ATIRAR Button */
+    /* Bottom-Left MIRAR & Bottom-Right ATIRAR */
     .combat-circle-btn {
       pointer-events: auto;
       position: absolute;
       bottom: calc(22px + var(--safe-bottom));
-      width: 86px;
-      height: 86px;
+      width: 84px;
+      height: 84px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.9);
-      background: rgba(12, 18, 26, 0.44);
+      border: 1.8px solid rgba(255, 255, 255, 0.88);
+      background: rgba(10, 15, 22, 0.42);
       color: #ffffff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 900;
       font-style: italic;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       touch-action: none;
-      transition: transform 0.07s, background-color 0.12s, border-color 0.12s;
+      z-index: 4;
+      transition: transform 0.07s, background-color 0.12s;
     }
 
-    #btn-aim {
-      left: calc(26px + var(--safe-left));
-      flex-direction: column;
-      gap: 3px;
+    #btn-aim { left: calc(26px + var(--safe-left)); flex-direction: column; gap: 3px; }
+    #btn-aim.active-ads { background: rgba(239, 68, 68, 0.34); border-color: #ffffff; }
+    #fire-btn { right: calc(26px + var(--safe-right)); width: 88px; height: 88px; font-size: 13px; }
+    #fire-btn:active, #fire-btn.firing { transform: scale(0.91); background: rgba(239, 68, 68, 0.44); }
+
+    /* Authentic Fullscreen Telescopic Sniper Scope Overlay (visible ONLY when MIRAR active with Sniper!) */
+    #sniper-scope-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: none;
+      pointer-events: none;
+    }
+    #sniper-scope-overlay.active { display: block; }
+
+    /* Red-Dot Optic Overlay for Non-Sniper ADS */
+    #ads-optic-reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      pointer-events: none;
+      z-index: 3;
     }
 
-    #btn-aim.active-ads {
-      background: rgba(239, 68, 68, 0.32);
-      border-color: #ffffff;
-      box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
-    }
-
-    #fire-btn {
-      right: calc(26px + var(--safe-right));
-      width: 90px;
-      height: 90px;
-    }
-
-    #fire-btn:active, #fire-btn.firing {
-      transform: scale(0.91);
-      background: rgba(239, 68, 68, 0.42);
-      border-color: #ffffff;
-    }
-
-    /* Reloading banner & Target lock indicator */
     #reload-status {
       position: absolute;
-      bottom: calc(28px + var(--safe-bottom));
+      bottom: calc(26px + var(--safe-bottom));
       left: 50%;
       transform: translateX(-50%);
-      padding: 5px 14px;
+      padding: 4px 12px;
       border-radius: 999px;
       background: rgba(9, 13, 18, 0.72);
       color: #ffffff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       opacity: 0;
       transition: opacity 0.12s;
+      z-index: 4;
     }
-
     #reload-status.visible { opacity: 1; }
-
-    #target-lock-banner {
-      position: absolute;
-      top: calc(50% - 102px);
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      background: rgba(239, 68, 68, 0.85);
-      color: #ffffff;
-      opacity: 0;
-      transition: opacity 0.08s;
-      white-space: nowrap;
-    }
-
-    #target-lock-banner.visible { opacity: 1; }
 
     #kill-feed {
       position: absolute;
-      top: calc(56px + var(--safe-top));
+      top: calc(50px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 4px;
+      z-index: 4;
     }
-
     .kill-item {
-      background: rgba(9, 13, 18, 0.68);
+      background: rgba(9, 13, 18, 0.62);
       padding: 3px 10px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: #f8fafc;
       white-space: nowrap;
     }
 
-    /* Pause Drawer Modal */
+    /* Pause Modal (NO WEAPON SWITCHING MID-MATCH!) */
     #pause-modal {
       position: fixed;
       inset: 0;
@@ -671,17 +623,14 @@
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(9, 13, 18, 0.76);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(9, 13, 18, 0.78);
       padding: 18px;
     }
-
     #pause-modal.active { display: flex; }
 
     .pause-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 390px;
       background: var(--surface-solid);
       border: 1px solid var(--border-strong);
       border-radius: 16px;
@@ -689,8 +638,18 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      max-height: 88dvh;
-      overflow-y: auto;
+    }
+
+    .pause-meta-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
     }
 
     /* FX Overlays */
@@ -699,7 +658,7 @@
       inset: 0;
       z-index: 14;
       pointer-events: none;
-      background: radial-gradient(circle, transparent 44%, rgba(220, 38, 38, 0.82) 100%);
+      background: radial-gradient(circle, transparent 46%, rgba(220, 38, 38, 0.8) 100%);
       opacity: 0;
       transition: opacity 0.14s;
     }
@@ -713,19 +672,16 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      background: rgba(9, 13, 18, 0.72);
-      backdrop-filter: blur(5px);
+      background: rgba(9, 13, 18, 0.76);
       text-align: center;
       padding: 20px;
     }
-
     #respawn-overlay.active, #countdown-overlay.active { display: flex; }
-
     .big-number { font-size: 64px; font-weight: 900; color: #ffffff; line-height: 1; }
 
     #toast {
       position: fixed;
-      top: calc(56px + var(--safe-top));
+      top: calc(52px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       z-index: 45;
@@ -742,7 +698,6 @@
       max-width: 88vw;
       text-align: center;
     }
-
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .score-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -750,14 +705,13 @@
     .score-table td { padding: 10px 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.12); font-weight: 600; }
 
     @media (max-height: 430px) {
-      .combat-circle-btn { width: 76px; height: 76px; font-size: 12px; bottom: calc(14px + var(--safe-bottom)); }
-      #fire-btn { width: 80px; height: 80px; }
+      .combat-circle-btn { width: 74px; height: 74px; font-size: 11px; bottom: calc(14px + var(--safe-bottom)); }
+      #fire-btn { width: 78px; height: 78px; }
       .hp-vtrack { height: 105px; }
     }
   </style>
 </head>
 <body>
-  <!-- Live Camera + 2D AR Layer + Three.js 3D Realistic Firearm Layer -->
   <div id="stage-layer">
     <video id="camera-video" autoplay playsinline muted></video>
     <canvas id="ar-canvas"></canvas>
@@ -769,14 +723,14 @@
   <div id="countdown-overlay">
     <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#cbd5e1;font-weight:700;">PREPARE SUA ARMA</div>
     <div id="countdown-num" class="big-number mono">3</div>
-    <div id="countdown-sub" style="font-size:13px;color:#cbd5e1;">Vire o celular na horizontal para melhor experiência</div>
+    <div id="countdown-sub" style="font-size:13px;color:#cbd5e1;">Vire o celular na horizontal</div>
   </div>
 
   <div id="respawn-overlay">
     <div style="font-size:14px;font-weight:800;letter-spacing:0.12em;color:var(--crimson);text-transform:uppercase;">ELIMINADO</div>
     <div id="eliminated-by" style="font-size:15px;font-weight:700;">Atingido por adversário</div>
     <div id="respawn-timer" class="big-number mono">4</div>
-    <div style="font-size:12px;color:#cbd5e1;">Busque cobertura — retorno automático</div>
+    <div style="font-size:12px;color:#cbd5e1;">Retorno automático em instantes</div>
   </div>
 
   <!-- SCREEN 1: HOME -->
@@ -793,7 +747,7 @@
           </div>
           <div>
             <h1>Light Wars AR</h1>
-            <div class="brand-sub">PvP Tático com Armas 3D Realistas · Android &amp; iPhone</div>
+            <div class="brand-sub">PvP Tático · Armas 3D &amp; Sons Reais · Android &amp; iPhone</div>
           </div>
         </div>
         <div id="net-badge-home" class="net-badge">
@@ -822,25 +776,30 @@
         </div>
 
         <div style="margin-top:12px;">
-          <div class="panel-title" style="margin-bottom:8px;"><span>Cor da sua camisa (detecção AR com amigos)</span></div>
+          <div class="panel-title" style="margin-bottom:8px;"><span>Cor da sua camisa (detecção AR em grupo)</span></div>
           <div id="home-color-chips" class="color-chips"></div>
         </div>
       </section>
 
       <section class="panel">
-        <div class="panel-title"><span>Partida PvP Online</span><span>500 HP · Realista</span></div>
+        <div class="panel-title"><span>Modo de Jogo PvP</span><span>500 HP</span></div>
         <div class="seg-group" style="margin-bottom:12px;">
           <button id="mode-ffa-btn" type="button" class="seg-btn active" data-mode="ffa">
             <span>Todos vs Todos</span><small>Até 6 jogadores</small>
           </button>
           <button id="mode-teams-btn" type="button" class="seg-btn" data-mode="teams">
-            <span>Times (Alpha vs Bravo)</span><small>Até 3v3</small>
+            <span>Times (3v3)</span><small>Alpha vs Bravo</small>
+          </button>
+          <button id="mode-gg-btn" type="button" class="seg-btn" data-mode="gungame">
+            <span>Gun Game</span><small>Rodízio por abates</small>
           </button>
         </div>
+
         <div class="btn-row" style="margin-bottom:14px;">
           <button id="create-room-btn" type="button" class="btn btn-primary">Criar Sala PvP</button>
-          <button id="quick-practice-btn" type="button" class="btn btn-amber">Testar Agora (Armas + Arena)</button>
+          <button id="quick-practice-btn" type="button" class="btn btn-amber">Testar Agora (vs Bots)</button>
         </div>
+
         <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:10px;align-items:flex-end;">
           <label class="field-label" style="flex:1;">
             Entrar com Código da Sala
@@ -850,8 +809,11 @@
         </div>
       </section>
 
-      <section class="panel">
-        <div class="panel-title"><span>Arsenal Realista 3D</span><span class="mono" style="color:var(--accent);">ARMAS DE FOGO</span></div>
+      <section class="panel" id="home-weapon-panel">
+        <div class="panel-title">
+          <span>Escolha sua Arma (Fixa na Partida)</span>
+          <span class="mono" style="color:var(--accent);">ARSENAL</span>
+        </div>
         <div id="home-weapon-grid" class="weapon-grid"></div>
       </section>
     </div>
@@ -864,7 +826,7 @@
         <div class="brand-title-wrap">
           <button id="leave-room-btn" type="button" class="btn btn-sm">Sair</button>
           <div>
-            <h1 style="font-size:17px;">Sala PvP</h1>
+            <h1 style="font-size:17px;">Lobby da Partida</h1>
             <div id="lobby-mode-label" class="brand-sub">Todos contra Todos</div>
           </div>
         </div>
@@ -892,20 +854,32 @@
         </div>
         <div id="lobby-roster" class="roster-list"></div>
         <div class="calib-row">
-          <p class="helper-note">Dica: segure o celular na horizontal. A arma inclina de verdade ao girar o aparelho.</p>
+          <p class="helper-note">As armas são escolhidas aqui no lobby antes de começar (não troca no meio do jogo).</p>
           <button id="add-bot-btn" type="button" class="btn btn-sm">+ Adicionar Bot</button>
         </div>
       </section>
 
       <section class="panel">
-        <div class="panel-title"><span>Equipamento &amp; Câmera</span></div>
+        <div class="panel-title">
+          <span id="lobby-loadout-title">Escolha sua Arma para a Partida</span>
+          <span id="lobby-loadout-badge" class="mono" style="color:var(--accent);">FIXA NA PARTIDA</span>
+        </div>
+
         <div id="lobby-weapon-grid" class="weapon-grid"></div>
+        <div id="lobby-gg-box" style="display:none;">
+          <p class="helper-note" style="margin-bottom:10px;">
+            Todos começam na <strong>Pistola 9mm</strong>. Quanto melhor a arma, mais abates você precisa para subir de nível — vença completando a <strong>Sniper</strong>!
+          </p>
+          <div id="lobby-gg-ladder" class="gg-ladder"></div>
+        </div>
+
         <div class="field-row two-col" style="margin-top:12px;">
           <label class="field-label">
-            Modo de Visão
-            <select id="lobby-vision-select">
-              <option value="camera">Câmera AR Real (Celular)</option>
-              <option value="sim">Arena Simulada 3D (Sem Câmera)</option>
+            Modo da Sala (Host)
+            <select id="lobby-mode-select">
+              <option value="ffa">Todos vs Todos (FFA)</option>
+              <option value="teams">Times (Alpha vs Bravo)</option>
+              <option value="gungame">Gun Game (Rodízio de Armas)</option>
             </select>
           </label>
           <label class="field-label">
@@ -917,69 +891,107 @@
             </select>
           </label>
         </div>
+
+        <div class="field-row" style="margin-top:10px;">
+          <label class="field-label">
+            Modo de Visão
+            <select id="lobby-vision-select">
+              <option value="camera">Câmera AR Real (Celular)</option>
+              <option value="sim">Arena Simulada 3D (Sem Câmera)</option>
+            </select>
+          </label>
+        </div>
       </section>
 
       <div class="btn-row">
         <button id="ready-btn" type="button" class="btn btn-emerald">Marcar Pronto</button>
-        <button id="start-match-btn" type="button" class="btn btn-amber" style="display:none;">Iniciar Partida AR</button>
+        <button id="start-match-btn" type="button" class="btn btn-amber" style="display:none;">Iniciar Partida</button>
       </div>
     </div>
   </section>
 
-  <!-- SCREEN 3: MINIMAL REALISTIC FPS COMBAT HUD (MATCHING REFERENCE PHOTO) -->
+  <!-- SCREEN 3: ULTRA-CLEAN MINIMAL FPS HUD -->
   <div id="hud-screen">
+    <!-- Authentic Fullscreen Sniper Telescopic Scope (only when MIRAR active with Sniper!) -->
+    <div id="sniper-scope-overlay">
+      <svg width="100%" height="100%" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <mask id="scope-hole">
+            <rect width="1000" height="500" fill="white"/>
+            <circle cx="500" cy="250" r="190" fill="black"/>
+          </mask>
+        </defs>
+        <rect width="1000" height="500" fill="rgba(4, 7, 11, 0.94)" mask="url(#scope-hole)"/>
+        <circle cx="500" cy="250" r="190" fill="none" stroke="#0f172a" stroke-width="6"/>
+        <circle cx="500" cy="250" r="188" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+        <!-- Fine Mil-Dot Crosshair -->
+        <line x1="310" y1="250" x2="690" y2="250" stroke="rgba(15, 23, 42, 0.9)" stroke-width="1.4"/>
+        <line x1="500" y1="60" x2="500" y2="440" stroke="rgba(15, 23, 42, 0.9)" stroke-width="1.4"/>
+        <!-- Thick outer stadia posts -->
+        <line x1="310" y1="250" x2="415" y2="250" stroke="#090d12" stroke-width="4.2"/>
+        <line x1="585" y1="250" x2="690" y2="250" stroke="#090d12" stroke-width="4.2"/>
+        <line x1="500" y1="335" x2="500" y2="440" stroke="#090d12" stroke-width="4.2"/>
+        <!-- Mil-dots -->
+        <circle cx="445" cy="250" r="2.2" fill="#090d12"/>
+        <circle cx="472" cy="250" r="2.2" fill="#090d12"/>
+        <circle cx="528" cy="250" r="2.2" fill="#090d12"/>
+        <circle cx="555" cy="250" r="2.2" fill="#090d12"/>
+        <circle cx="500" cy="278" r="2.2" fill="#090d12"/>
+        <circle cx="500" cy="306" r="2.2" fill="#090d12"/>
+        <!-- Illuminated center point -->
+        <circle cx="500" cy="250" r="2.4" fill="#ff2b2b"/>
+      </svg>
+    </div>
+
+    <!-- Clean Red-Dot Optic Overlay for Non-Sniper ADS -->
+    <div id="ads-optic-reticle">
+      <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
+        <circle cx="22" cy="22" r="14" stroke="rgba(239,68,68,0.52)" stroke-width="1.2"/>
+        <path d="M22 4v5M22 35v5M4 22h5M35 22h5" stroke="rgba(239,68,68,0.62)" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="22" cy="22" r="2.4" fill="#ff2b2b"/>
+      </svg>
+    </div>
+
     <!-- Left Rail: Pause || + 500 + Vertical White HP Bar -->
     <div class="hud-left-rail">
-      <button id="pause-btn" type="button" aria-label="Pausar e Opções">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+      <button id="pause-btn" type="button" aria-label="Pausar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
           <rect x="6" y="4" width="4" height="16" rx="1"/>
           <rect x="14" y="4" width="4" height="16" rx="1"/>
         </svg>
       </button>
       <div class="hp-column">
         <div id="hp-number" class="mono">500</div>
-        <div class="hp-vtrack">
-          <div id="hp-vfill"></div>
-        </div>
+        <div class="hp-vtrack"><div id="hp-vfill"></div></div>
       </div>
     </div>
 
-    <!-- Top Center: Subtle Score & Timer -->
+    <!-- Top Center: Discreet Minimal Score / Gun Game Level & Timer -->
     <div class="hud-top-center mono">
       <span id="hud-score-left" class="hud-alpha-score">VC 0</span>
       <span id="hud-timer">03:00</span>
       <span id="hud-score-right" class="hud-bravo-score">TOP 0</span>
     </div>
 
-    <!-- Right Rail: 17/17 + Segmented White Bullet Stack + Red Lightning Reload -->
+    <!-- Right Rail: Ammo Counter + Vertical Bullets + Red Lightning Reload -->
     <div class="hud-right-rail">
       <div id="ammo-readout" class="mono" title="Toque para recarregar">
         <span id="ammo-cur">17</span><span id="ammo-max">/17</span>
       </div>
       <div id="ammo-ticks"></div>
-      <button id="reload-bolt-btn" type="button" aria-label="Recarregar Arma" title="Recarregar">
-        <svg width="20" height="26" viewBox="0 0 20 26" fill="#ef4444">
+      <button id="reload-bolt-btn" type="button" aria-label="Recarregar" title="Recarregar">
+        <svg width="19" height="25" viewBox="0 0 20 26" fill="#ef4444">
           <polygon points="12,0 2,14 9,14 7,26 18,11 11,11"/>
         </svg>
       </button>
     </div>
 
     <div id="kill-feed"></div>
-    <div id="target-lock-banner">ALVO NA MIRA</div>
     <div id="reload-status">RECARREGANDO...</div>
 
-    <!-- Glowing Red-Dot Optic Reticle rendered strictly ABOVE the 3D firearm when MIRAR is active -->
-    <div id="ads-optic-reticle" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:none;pointer-events:none;">
-      <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
-        <circle cx="22" cy="22" r="15" stroke="rgba(239,68,68,0.62)" stroke-width="1.4"/>
-        <path d="M22 3v6M22 35v6M3 22h6M35 22h6" stroke="rgba(239,68,68,0.7)" stroke-width="1.4" stroke-linecap="round"/>
-        <circle cx="22" cy="22" r="2.6" fill="#ff2b2b"/>
-      </svg>
-    </div>
-
-    <!-- Bottom Left Circular MIRAR (ADS) & Bottom Right Circular ATIRAR (FIRE) -->
+    <!-- Bottom Left MIRAR & Bottom Right ATIRAR -->
     <button id="btn-aim" type="button" class="combat-circle-btn" aria-label="Mirar com a arma">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <circle cx="12" cy="12" r="6"/>
         <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
         <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
@@ -989,17 +1001,17 @@
     <button id="fire-btn" type="button" class="combat-circle-btn">ATIRAR</button>
   </div>
 
-  <!-- PAUSE / WEAPON SWITCH / CALIBRATION MODAL -->
+  <!-- PAUSE MODAL (NO MID-MATCH WEAPON SWITCHING!) -->
   <div id="pause-modal">
     <div class="pause-card">
       <div class="panel-title" style="margin-bottom:0;">
-        <span>Menu Tático</span>
+        <span>Partida Pausada</span>
         <span id="pause-room-code" class="mono" style="color:var(--accent);">SALA ----</span>
       </div>
 
-      <div>
-        <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;">TROCAR ARMA (MODELOS 3D REAIS)</div>
-        <div id="pause-weapon-grid" class="weapon-grid" style="grid-template-columns:repeat(2,1fr);"></div>
+      <div class="pause-meta-box">
+        <span style="color:var(--muted);">Arma Atual</span>
+        <span id="pause-weapon-label" class="mono">Pistola 9mm</span>
       </div>
 
       <div class="btn-row">
@@ -1008,8 +1020,8 @@
       </div>
 
       <div class="btn-row">
-        <button id="pause-resume-btn" type="button" class="btn btn-primary">Continuar Combate</button>
-        <button id="pause-exit-btn" type="button" class="btn btn-danger">Sair para Sala</button>
+        <button id="pause-resume-btn" type="button" class="btn btn-primary">Continuar</button>
+        <button id="pause-exit-btn" type="button" class="btn btn-danger">Sair para o Lobby</button>
       </div>
     </div>
   </div>
@@ -1032,7 +1044,7 @@
         </table>
       </section>
       <div class="btn-row">
-        <button id="rematch-btn" type="button" class="btn btn-primary">Voltar para a Sala (Revanche)</button>
+        <button id="rematch-btn" type="button" class="btn btn-primary">Voltar para o Lobby (Revanche)</button>
         <button id="back-home-btn" type="button" class="btn">Menu Principal</button>
       </div>
     </div>
@@ -1049,7 +1061,7 @@
     'use strict';
 
     // =========================================================================
-    // 1. REALISTIC FIREARMS & SHIRT COLOR SIGNATURES (500 HP SCALE)
+    // 1. REAL FIREARMS & GUN GAME ESCALATION LADDER (500 HP SCALE)
     // =========================================================================
     const MAX_HP = 500;
     const WEAPONS = {
@@ -1058,26 +1070,26 @@
         name: 'Pistola 9mm',
         caliber: '9mm · Semi-Auto',
         magSize: 17,
-        damage: 62,
+        damage: 64,
         headMult: 1.85,
         fireRateMs: 175,
         auto: false,
         reloadMs: 1300,
         reticleRadius: 0.085,
-        adsZoom: 1.32
+        adsZoom: 1.3
       },
-      m4a1: {
-        id: 'm4a1',
-        name: 'M4A1 Carbine',
-        caliber: '5.56mm · Automático',
-        magSize: 30,
-        damage: 74,
-        headMult: 1.8,
-        fireRateMs: 105,
-        auto: true,
-        reloadMs: 1650,
-        reticleRadius: 0.072,
-        adsZoom: 1.5
+      shotgun: {
+        id: 'shotgun',
+        name: 'Shotgun Cal. 12',
+        caliber: '12GA · Pump-Action',
+        magSize: 8,
+        damage: 210,
+        headMult: 1.5,
+        fireRateMs: 760,
+        auto: false,
+        reloadMs: 1750,
+        reticleRadius: 0.145,
+        adsZoom: 1.24
       },
       ak47: {
         id: 'ak47',
@@ -1092,21 +1104,44 @@
         reticleRadius: 0.078,
         adsZoom: 1.45
       },
-      shotgun: {
-        id: 'shotgun',
-        name: 'Shotgun Cal. 12',
-        caliber: '12GA · Pump-Action',
-        magSize: 8,
-        damage: 195,
-        headMult: 1.5,
-        fireRateMs: 740,
+      m4a1: {
+        id: 'm4a1',
+        name: 'M4A1 Carbine',
+        caliber: '5.56mm · Automático',
+        magSize: 30,
+        damage: 76,
+        headMult: 1.8,
+        fireRateMs: 104,
+        auto: true,
+        reloadMs: 1650,
+        reticleRadius: 0.072,
+        adsZoom: 1.5
+      },
+      sniper: {
+        id: 'sniper',
+        name: 'Sniper .308',
+        caliber: 'Bolt-Action · Luneta',
+        magSize: 5,
+        damage: 310,
+        headMult: 1.7,
+        fireRateMs: 1150,
         auto: false,
-        reloadMs: 1750,
-        reticleRadius: 0.145,
-        adsZoom: 1.24
+        reloadMs: 1900,
+        reticleRadius: 0.06,
+        adsZoom: 2.55,
+        isSniper: true
       }
     };
-    const WEAPON_ORDER = ['glock', 'm4a1', 'ak47', 'shotgun'];
+    const WEAPON_ORDER = ['glock', 'shotgun', 'ak47', 'm4a1', 'sniper'];
+
+    // Gun Game progression: the stronger the weapon, the more kills required to advance!
+    const GUN_GAME_LADDER = [
+      { weapon: 'glock',   killsNeeded: 1 },
+      { weapon: 'shotgun', killsNeeded: 2 },
+      { weapon: 'ak47',    killsNeeded: 3 },
+      { weapon: 'm4a1',    killsNeeded: 4 },
+      { weapon: 'sniper',  killsNeeded: 5 }
+    ];
 
     const SHIRT_COLORS = [
       { id: 'auto',   label: 'Auto (Pessoa)', hex: '#94a3b8', hue: -1,  satMin: 0 },
@@ -1128,7 +1163,7 @@
     const sfx = new window.BallisticAudio();
 
     // =========================================================================
-    // 2. ZERO-DEPENDENCY MQTT 3.1.1 OVER WEBSOCKET + BROADCASTCHANNEL SYNC
+    // 2. MQTT 3.1.1 OVER WEBSOCKET + BROADCASTCHANNEL SYNC
     // =========================================================================
     class RealtimeTransport {
       constructor(onStatus, onMessage) {
@@ -1147,7 +1182,7 @@
         this.decoder = new TextDecoder();
         this.clientId = 'lw_' + Math.random().toString(36).slice(2, 10);
 
-        this.bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lightwars_ar_pvp_v2') : null;
+        this.bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lightwars_ar_pvp_v3') : null;
         if (this.bc) {
           this.bc.onmessage = (ev) => {
             if (ev.data && ev.data.topic === this.currentTopic) this._dispatch(ev.data.payload);
@@ -1277,19 +1312,17 @@
     let prevCropGray = null;
 
     const myId = 'p_' + Math.random().toString(36).slice(2, 9);
-    const savedWeapon = WEAPONS[localStorage.getItem('lw_weapon_v2')] ? localStorage.getItem('lw_weapon_v2') : 'glock';
+    const savedWeapon = WEAPONS[localStorage.getItem('lw_weapon_v3')] ? localStorage.getItem('lw_weapon_v3') : 'glock';
 
     const state = {
       screen: 'home',
       roomCode: null,
       isHost: false,
-      mode: 'ffa',
+      mode: 'ffa', // ffa | teams | gungame
       matchDurationSec: 180,
       visionMode: 'camera',
       cameraActive: false,
       gyroActive: false,
-      cocoModel: null,
-      cocoLoading: false,
 
       me: {
         id: myId,
@@ -1302,6 +1335,8 @@
         alive: true,
         kills: 0,
         deaths: 0,
+        ggTier: 0,
+        ggTierKills: 0,
         invulnUntil: 0,
         isBot: false
       },
@@ -1309,8 +1344,9 @@
       players: {},
       matchActive: false,
       matchEndAt: 0,
+      gunGameWinnerName: null,
 
-      // Realistic Ammo & Magazine State
+      // Magazine & Shooting
       ammo: WEAPONS[savedWeapon].magSize,
       reloading: false,
       reloadEndAt: 0,
@@ -1318,12 +1354,10 @@
       firingHeld: false,
       aiming: false,
 
-      // Combat VFX
+      // Minimal VFX (clean hitmarker only!)
       hitmarker: { alpha: 0, headshot: false },
-      sparks: [],
-      floatingDmg: [],
 
-      // Orientation & Real Phone Tilt State
+      // Orientation & Phone Tilt
       yaw: 0,
       pitch: 0,
       baseYaw: null,
@@ -1333,7 +1367,8 @@
       dragging: false,
       lastPointer: { x: 0, y: 0 },
 
-      lockedTarget: null,
+      // Silent internal hit target (never drawn as a square box!)
+      silentTarget: null,
       simEntities: []
     };
 
@@ -1350,7 +1385,7 @@
       (msg) => handleNetworkMessage(msg)
     );
 
-    const roomTopic = (code) => `lwarpvp/v2/room/${code}/events`;
+    const roomTopic = (code) => `lwarpvp/v3/room/${code}/events`;
     function sendEvent(type, data = {}) {
       if (!state.roomCode) return;
       transport.publish(roomTopic(state.roomCode), { type, from: state.me.id, ts: Date.now(), ...data });
@@ -1409,9 +1444,13 @@
         if (msg.killerId === state.me.id) {
           state.me.kills = msg.killerKills;
           sfx.playKill();
+          if (state.mode === 'gungame') advanceGunGame();
         }
         addKillFeed(`${msg.killerName} eliminou ${msg.victimName}${msg.isHeadshot ? ' (HS)' : ''}`);
         updateHudScores();
+      } else if (msg.type === 'gungame_win') {
+        state.gunGameWinnerName = msg.winnerName || 'Campeão';
+        if (state.matchActive) finishMatch();
       } else if (msg.type === 'respawn' && state.players[msg.from]) {
         state.players[msg.from].alive = true;
         state.players[msg.from].hp = MAX_HP;
@@ -1421,10 +1460,9 @@
     }
 
     // =========================================================================
-    // 4. CAMERA, REAL PHONE TILT (ORIENTATION + GYRO MOTION) & TARGET VISION
+    // 4. CAMERA, PHONE TILT PHYSICS & SILENT FAST TARGET DETECTION
     // =========================================================================
     async function enableCameraAndSensors() {
-      // Request iOS 13+ Orientation AND Motion permissions directly inside user click!
       const reqs = [];
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         reqs.push(DeviceOrientationEvent.requestPermission().catch(() => 'denied'));
@@ -1432,20 +1470,13 @@
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         reqs.push(DeviceMotionEvent.requestPermission().catch(() => 'denied'));
       }
-      if (reqs.length) {
-        try { await Promise.all(reqs); } catch (_) {}
-      }
+      if (reqs.length) { try { await Promise.all(reqs); } catch (_) {} }
       attachGyroAndTilt();
 
-      if (state.visionMode !== 'camera') {
-        stopCamera();
-        return false;
-      }
+      if (state.visionMode !== 'camera') { stopCamera(); return false; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         showToast('Câmera indisponível — usando Arena Simulada 3D.');
-        state.visionMode = 'sim';
-        stopCamera();
-        return false;
+        state.visionMode = 'sim'; stopCamera(); return false;
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -1459,9 +1490,7 @@
         return true;
       } catch (_) {
         showToast('Sem permissão de câmera — abrindo Arena Simulada 3D.');
-        state.visionMode = 'sim';
-        stopCamera();
-        return false;
+        state.visionMode = 'sim'; stopCamera(); return false;
       }
     }
 
@@ -1477,68 +1506,46 @@
       if (typeof window.orientation === 'number') return window.orientation;
       return window.innerWidth > window.innerHeight ? 90 : 0;
     }
-
     function recenterSensors() {
-      state.baseYaw = null;
-      state.baseRollDeg = null;
-      state.basePitchDeg = null;
-      showToast('Inclinação e mira centralizadas!');
+      state.baseYaw = null; state.baseRollDeg = null; state.basePitchDeg = null;
+      showToast('Inclinação centralizada!');
     }
 
     function attachGyroAndTilt() {
       if (sensorsAttached) return;
       sensorsAttached = true;
 
-      // 1. Absolute Orientation -> Real Phone Roll/Tilt & Pitch Canting (works in Portrait, Landscape Left 90° and Landscape Right -90°/270°!)
       window.addEventListener('deviceorientation', (e) => {
         if (e.alpha === null || e.beta === null || e.gamma === null) return;
         state.gyroActive = true;
-
         const angle = getScreenAngle();
-        let rawRoll = 0;
-        let rawPitch = 0;
-
-        if (angle === 90) {
-          // Landscape Left (standard Android/iPhone horizontal hold)
-          rawRoll = -e.beta;
-          rawPitch = e.gamma < 0 ? -(90 + e.gamma) : (90 - e.gamma);
-        } else if (angle === -90 || angle === 270) {
-          // Landscape Right
-          rawRoll = e.beta;
-          rawPitch = e.gamma > 0 ? -(90 - e.gamma) : (90 + e.gamma);
-        } else {
-          // Portrait
-          rawRoll = -e.gamma;
-          rawPitch = e.beta - 75;
-        }
+        let rawRoll = 0, rawPitch = 0;
+        if (angle === 90) { rawRoll = -e.beta; rawPitch = e.gamma < 0 ? -(90 + e.gamma) : (90 - e.gamma); }
+        else if (angle === -90 || angle === 270) { rawRoll = e.beta; rawPitch = e.gamma > 0 ? -(90 - e.gamma) : (90 + e.gamma); }
+        else { rawRoll = -e.gamma; rawPitch = e.beta - 75; }
 
         if (state.baseYaw === null) state.baseYaw = e.alpha;
         if (state.baseRollDeg === null) state.baseRollDeg = rawRoll;
         if (state.basePitchDeg === null) state.basePitchDeg = rawPitch;
 
         let dyaw = e.alpha - state.baseYaw;
-        while (dyaw > 180) dyaw -= 360;
-        while (dyaw < -180) dyaw += 360;
+        while (dyaw > 180) dyaw -= 360; while (dyaw < -180) dyaw += 360;
         state.yaw = -dyaw;
         state.pitch = Math.max(-42, Math.min(42, (rawPitch - state.basePitchDeg) * 0.85));
 
-        // Feed true physical phone tilt into 3D weapon renderer (radians!)
         const rollRad = ((rawRoll - state.baseRollDeg) * Math.PI) / 180;
         const pitchRad = ((rawPitch - state.basePitchDeg) * Math.PI) / 180 * 0.45;
         weapon3d.setPhoneTilt(rollRad * 1.15, pitchRad, 0, 0, 0);
       }, true);
 
-      // 2. Gyro Angular Velocity & Accelerometer -> Real Weapon Weight Inertia Sway & Footstep Bob!
       window.addEventListener('devicemotion', (e) => {
-        const rr = e.rotationRate;
-        const acc = e.acceleration;
+        const rr = e.rotationRate, acc = e.acceleration;
         let swayX = 0, swayY = 0, walk = 0;
         if (rr && rr.beta !== null) {
           const angle = getScreenAngle();
           const yawRate = angle === 0 ? (rr.alpha || 0) : (rr.beta || 0);
           const pitchRate = angle === 0 ? (rr.beta || 0) : (rr.alpha || 0);
-          swayX = -yawRate * 0.00055;
-          swayY = pitchRate * 0.00045;
+          swayX = -yawRate * 0.00055; swayY = pitchRate * 0.00045;
         }
         if (acc && acc.x !== null) {
           const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
@@ -1548,19 +1555,6 @@
           weapon3d.setPhoneTilt(weapon3d.targetRoll, weapon3d.targetPitch, swayX, swayY, walk);
         }
       }, true);
-    }
-
-    function tryLoadCocoSsdLazily() {
-      if (state.cocoModel || state.cocoLoading) return;
-      state.cocoLoading = true;
-      const load = (src) => new Promise((res, rej) => {
-        const s = document.createElement('script'); s.src = src; s.async = true; s.onload = res; s.onerror = rej; document.head.appendChild(s);
-      });
-      load('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js')
-        .then(() => load('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'))
-        .then(() => window.cocoSsd && window.cocoSsd.load({ base: 'lite_mobilenet_v2' }))
-        .then((model) => { if (model) { state.cocoModel = model; showToast('Detecção de pessoa por IA ativada!'); } })
-        .catch(() => { state.cocoLoading = false; });
     }
 
     function rgbToHsv(r, g, b) {
@@ -1596,21 +1590,17 @@
       if (!state.cameraActive || videoEl.readyState < 2 || now - lastVisionRun < 150) return;
       lastVisionRun = now;
       const enemies = getEnemyPlayers();
-      if (!enemies.length) { state.lockedTarget = null; return; }
+      if (!enemies.length) { state.silentTarget = null; return; }
 
       const W = 64, H = 48;
       offCtx.drawImage(videoEl, 0, 0, W, H);
-
       const wCfg = WEAPONS[state.me.weapon];
       const reticleR = wCfg.reticleRadius / (state.aiming ? wCfg.adsZoom : 1);
       const radX = Math.max(5, Math.min(20, Math.floor(W * reticleR)));
       const radY = Math.max(5, Math.min(18, Math.floor(H * reticleR * 1.25)));
-      const x0 = Math.max(0, 32 - radX);
-      const y0 = Math.max(0, 24 - radY);
-      const rw = Math.min(W - x0, radX * 2);
-      const rh = Math.min(H - y0, radY * 2);
+      const x0 = Math.max(0, 32 - radX), y0 = Math.max(0, 24 - radY);
+      const rw = Math.min(W - x0, radX * 2), rh = Math.min(H - y0, radY * 2);
 
-      // Tiny GPU readback (only ~12x12..24x24 pixels = <0.15ms!)
       const frame = offCtx.getImageData(x0, y0, rw, rh).data;
       const colorHits = {}; enemies.forEach(e => { colorHits[e.id] = 0; });
       let motion = 0, skin = 0, skinTop = 0, total = 0;
@@ -1621,11 +1611,10 @@
         for (let x = 0; x < rw; x++) {
           const pIdx = y * rw + x, i = pIdx * 4, r = frame[i], g = frame[i+1], b = frame[i+2];
           const gray = (r * 77 + g * 150 + b * 29) >> 8;
-          curGray[pIdx] = gray;
-          total++;
+          curGray[pIdx] = gray; total++;
           if (prevCropGray && prevCropGray.length === curGray.length && Math.abs(gray - prevCropGray[pIdx]) > 22) motion++;
           if (r > 95 && g > 40 && b > 20 && r > g && r > b && Math.abs(r - g) > 15) { skin++; if (y < halfH) skinTop++; }
-          for (const e of enemies) { if (e.color && e.color !== 'auto' && matchesShirtColor(r, g, b, e.color)) colorHits[e.id]++; }
+          for (const e of enemies) if (e.color && e.color !== 'auto' && matchesShirtColor(r, g, b, e.color)) colorHits[e.id]++;
         }
       }
       prevCropGray = curGray;
@@ -1636,43 +1625,29 @@
         if (ratio > 0.14 && ratio > bestR) { bestR = ratio; bestE = e; }
       }
       if (bestE) {
-        state.lockedTarget = { id: bestE.id, name: bestE.name, isBot: bestE.isBot, isHeadshot: skinTop / Math.max(1, total) > 0.08, box: { x: 0.5 - reticleR, y: 0.5 - reticleR * 1.3, w: reticleR * 2, h: reticleR * 2.6 } };
+        state.silentTarget = { id: bestE.id, name: bestE.name, isBot: bestE.isBot, isHeadshot: skinTop / Math.max(1, total) > 0.08 };
         return;
       }
       const autos = enemies.filter(e => !e.color || e.color === 'auto');
       if (autos.length && (skin / Math.max(1, total) > 0.09 || motion / Math.max(1, total) > 0.24)) {
         const t = autos[0];
-        state.lockedTarget = { id: t.id, name: t.name, isBot: t.isBot, isHeadshot: skinTop > skin * 0.55 && skin / Math.max(1, total) > 0.1, box: { x: 0.5 - reticleR, y: 0.5 - reticleR * 1.3, w: reticleR * 2, h: reticleR * 2.6 } };
+        state.silentTarget = { id: t.id, name: t.name, isBot: t.isBot, isHeadshot: skinTop > skin * 0.55 && skin / Math.max(1, total) > 0.1 };
         return;
       }
-      state.lockedTarget = null;
-    }
-
-    function matchEnemyInBox(frame, W, H, box, enemies) {
-      if (enemies.length === 1) return enemies[0];
-      const sc = {}; enemies.forEach(e => { sc[e.id] = 0; });
-      const x0 = Math.max(0, Math.floor((box.x + box.w * 0.2) * W)), x1 = Math.min(W, Math.floor((box.x + box.w * 0.8) * W));
-      const y0 = Math.max(0, Math.floor((box.y + box.h * 0.28) * H)), y1 = Math.min(H, Math.floor((box.y + box.h * 0.72) * H));
-      for (let y = y0; y < y1; y += 2) {
-        for (let x = x0; x < x1; x += 2) {
-          const i = (y * W + x) * 4;
-          for (const e of enemies) if (e.color && e.color !== 'auto' && matchesShirtColor(frame[i], frame[i+1], frame[i+2], e.color)) sc[e.id]++;
-        }
-      }
-      return enemies.reduce((a, b) => sc[b.id] > sc[a.id] ? b : a, enemies[0]);
+      state.silentTarget = null;
     }
 
     // =========================================================================
-    // 5. SIMULATED 3D ARENA (WHEN CAMERA OFF / TESTING SOLO ON PC)
+    // 5. SIMULATED 3D ARENA (TEST MODE / DESKTOP)
     // =========================================================================
     function syncSimEntities() {
       const enemies = getEnemyPlayers(), ids = new Set(state.simEntities.map(s => s.id));
       enemies.forEach((p, idx) => {
         if (!ids.has(p.id)) {
           state.simEntities.push({
-            id: p.id, yaw: (idx * 45 - 22), pitch: 0, dist: 5.8 + idx * 1.1,
-            dir: idx % 2 === 0 ? 1 : -1, speed: 12 + idx * 4,
-            nextShotAt: Date.now() + 2000 + idx * 700, hitFlash: 0
+            id: p.id, yaw: (idx * 42 - 21), pitch: 0, dist: 5.8 + idx * 1.1,
+            dir: idx % 2 === 0 ? 1 : -1, speed: 11 + idx * 4,
+            nextShotAt: Date.now() + 2100 + idx * 700, hitFlash: 0
           });
         }
       });
@@ -1687,7 +1662,7 @@
       const zoom = state.aiming ? wCfg.adsZoom : 1;
       const fov = 70 / zoom, pxPerDeg = w / fov;
       const reticlePx = Math.min(w, h) * wCfg.reticleRadius;
-      let bestLock = null, bestDist = Infinity;
+      let bestHit = null, bestDist = Infinity;
 
       for (const ent of state.simEntities) {
         const p = state.players[ent.id]; if (!p || !p.alive) continue;
@@ -1698,8 +1673,8 @@
         if (ent.hitFlash > 0) ent.hitFlash = Math.max(0, ent.hitFlash - dt * 5);
 
         if (p.isBot && state.matchActive && state.me.alive && now >= ent.nextShotAt) {
-          ent.nextShotAt = now + 2000 + Math.random() * 1900;
-          if (Math.random() < 0.42) applyDamageToMe(45 + Math.floor(Math.random() * 25), p.id, p.name, false);
+          ent.nextShotAt = now + 2100 + Math.random() * 1900;
+          if (Math.random() < 0.38) applyDamageToMe(42 + Math.floor(Math.random() * 24), p.id, p.name, false);
         }
 
         let relYaw = ent.yaw - state.yaw; while (relYaw > 180) relYaw -= 360; while (relYaw < -180) relYaw += 360;
@@ -1710,29 +1685,51 @@
           const boxX = sx - bodyW * 0.5, boxY = sy - bodyH * 0.52;
           ent._screen = { sx, sy, boxX, boxY, bodyW, bodyH, visible: true };
           const cx = w * 0.5, cy = h * 0.5;
-          if (cx >= boxX - reticlePx * 0.35 && cx <= boxX + bodyW + reticlePx * 0.35 && cy >= boxY - reticlePx * 0.35 && cy <= boxY + bodyH + reticlePx * 0.35) {
+          if (cx >= boxX - reticlePx * 0.3 && cx <= boxX + bodyW + reticlePx * 0.3 && cy >= boxY - reticlePx * 0.3 && cy <= boxY + bodyH + reticlePx * 0.3) {
             const d = Math.hypot(sx - cx, sy - cy);
             if (d < bestDist) {
               bestDist = d;
-              bestLock = { id: p.id, name: p.name, isBot: p.isBot, isHeadshot: cy <= boxY + bodyH * 0.27, box: { x: boxX / w, y: boxY / h, w: bodyW / w, h: bodyH / h } };
+              bestHit = { id: p.id, name: p.name, isBot: p.isBot, isHeadshot: cy <= boxY + bodyH * 0.27 };
             }
           }
         } else { ent._screen = { visible: false, relYaw }; }
       }
-      state.lockedTarget = bestLock;
+      state.silentTarget = bestHit;
     }
 
     // =========================================================================
-    // 6. REALISTIC SHOOTING, AMMO MAGAZINES, RELOAD & DAMAGE (500 HP)
+    // 6. GUN GAME PROGRESSION, SHOOTING, AMMO & DAMAGE
     // =========================================================================
+    function advanceGunGame() {
+      const tier = GUN_GAME_LADDER[state.me.ggTier];
+      if (!tier) return;
+      state.me.ggTierKills++;
+      if (state.me.ggTierKills >= tier.killsNeeded) {
+        if (state.me.ggTier >= GUN_GAME_LADDER.length - 1) {
+          // Completed the final tier (Sniper 5/5) -> INSTANT GUN GAME VICTORY!
+          state.gunGameWinnerName = state.me.name;
+          sendEvent('gungame_win', { winnerId: state.me.id, winnerName: state.me.name });
+          finishMatch();
+          return;
+        }
+        state.me.ggTier++;
+        state.me.ggTierKills = 0;
+        const nextTier = GUN_GAME_LADDER[state.me.ggTier];
+        equipWeaponInternal(nextTier.weapon);
+        sfx.playWeaponUpgrade();
+        showToast(`NOVA ARMA: ${WEAPONS[nextTier.weapon].name} (${nextTier.killsNeeded} abates)`);
+      }
+      updateHudScores();
+    }
+
     function buildAmmoTicks() {
       const wCfg = WEAPONS[state.me.weapon];
       const container = $('ammo-ticks');
       container.innerHTML = '';
-      const thin = wCfg.magSize > 18;
+      const cls = wCfg.magSize > 18 ? ' thin' : (wCfg.magSize <= 8 ? ' heavy' : '');
       for (let i = 0; i < wCfg.magSize; i++) {
         const div = document.createElement('div');
-        div.className = 'bullet-tick' + (thin ? ' thin' : '');
+        div.className = 'bullet-tick' + cls;
         container.appendChild(div);
       }
       updateAmmoHud();
@@ -1748,22 +1745,27 @@
       $('reload-bolt-btn').classList.toggle('pulse', isLow || state.ammo === 0);
 
       const ticks = $('ammo-ticks').children;
-      const spentCount = wCfg.magSize - state.ammo;
-      for (let i = 0; i < ticks.length; i++) {
-        // Drain from top to bottom just like Light Wars AR
-        ticks[i].classList.toggle('spent', i < spentCount);
-      }
+      const spent = wCfg.magSize - state.ammo;
+      for (let i = 0; i < ticks.length; i++) ticks[i].classList.toggle('spent', i < spent);
+    }
+
+    function setAimingUI(on) {
+      state.aiming = Boolean(on);
+      $('btn-aim').classList.toggle('active-ads', state.aiming);
+      const lbl = $('aim-btn-label');
+      if (lbl) lbl.textContent = state.aiming ? 'MIRANDO' : 'MIRAR';
+
+      const isSniper = Boolean(WEAPONS[state.me.weapon].isSniper);
+      $('sniper-scope-overlay').classList.toggle('active', state.aiming && isSniper);
+      $('ads-optic-reticle').style.display = (state.aiming && !isSniper) ? 'block' : 'none';
+      weapon3d.setAds(state.aiming);
     }
 
     function startReload() {
       const wCfg = WEAPONS[state.me.weapon];
       if (state.reloading || state.ammo >= wCfg.magSize || !state.me.alive) return;
       state.reloading = true;
-      state.aiming = false;
-      weapon3d.setAds(false);
-      $('btn-aim').classList.remove('active-ads');
-      if ($('aim-btn-label')) $('aim-btn-label').textContent = 'MIRAR';
-      if ($('ads-optic-reticle')) $('ads-optic-reticle').style.display = 'none';
+      setAimingUI(false);
       state.reloadEndAt = Date.now() + wCfg.reloadMs;
       $('reload-status').classList.add('visible');
       sfx.playReload(wCfg.id);
@@ -1787,35 +1789,21 @@
       state.ammo--;
       updateAmmoHud();
 
-      // Realistic Gunshot Audio + 3D Slide Blowback + Ejecting Brass Casing + Muzzle Flash!
+      // 100% Real Recorded Firearm Gunshot Audio + 3D Recoil & Shell Ejection!
       sfx.playGunshot(wCfg.id);
-      weapon3d.triggerShot(state.ammo === 0);
-      if (navigator.vibrate) navigator.vibrate(wCfg.id === 'shotgun' ? 65 : 28);
+      weapon3d.triggerShot();
+      if (navigator.vibrate) navigator.vibrate(wCfg.id === 'sniper' || wCfg.id === 'shotgun' ? 65 : 28);
 
-      // Subtle screen camera kick & impact sparks
-      const cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.5;
-      for (let i = 0; i < 6; i++) {
-        const ang = Math.random() * Math.PI * 2, spd = 70 + Math.random() * 170;
-        state.sparks.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color: state.lockedTarget ? '#fbbf24' : '#e2e8f0' });
-      }
-
-      if (state.lockedTarget) {
-        const t = state.lockedTarget;
+      // Silent Hit Check (no visual lock-on square!)
+      if (state.silentTarget) {
+        const t = state.silentTarget;
         const dmg = Math.round(wCfg.damage * (t.isHeadshot ? wCfg.headMult : 1));
         state.hitmarker = { alpha: 1, headshot: t.isHeadshot };
         sfx.playHit(t.isHeadshot);
-        state.floatingDmg.push({
-          x: cx + (Math.random() - 0.5) * 28,
-          y: cy - 22,
-          text: t.isHeadshot ? `HEADSHOT -${dmg}` : `-${dmg}`,
-          color: t.isHeadshot ? '#f59e0b' : '#ffffff',
-          life: 1
-        });
         if (t.isBot) applyDamageToBot(t.id, dmg, t.isHeadshot);
         else sendEvent('hit', { targetId: t.id, damage: dmg, isHeadshot: t.isHeadshot, attackerName: state.me.name });
       }
 
-      // Auto-reload smoothly when magazine hits 0
       if (state.ammo === 0) {
         setTimeout(() => { if (state.matchActive && state.ammo === 0 && !state.reloading) startReload(); }, 320);
       }
@@ -1829,16 +1817,17 @@
         bot.alive = false; bot.deaths++; state.me.kills++;
         sfx.playKill();
         addKillFeed(`${state.me.name} eliminou ${bot.name}${hs ? ' (HS)' : ''}`);
-        updateHudScores();
         sendEvent('kill', { killerId: state.me.id, killerName: state.me.name, killerKills: state.me.kills, victimId: bot.id, victimName: bot.name, victimDeaths: bot.deaths, isHeadshot: hs });
+        if (state.mode === 'gungame') advanceGunGame();
+        updateHudScores();
         setTimeout(() => {
           if (state.players[botId]) {
             state.players[botId].hp = MAX_HP;
             state.players[botId].alive = true;
             const e = state.simEntities.find(x => x.id === botId);
-            if (e) { e.yaw = state.yaw + (Math.random() > 0.5 ? 58 : -58); e.dist = 6 + Math.random() * 3.5; }
+            if (e) { e.yaw = state.yaw + (Math.random() > 0.5 ? 55 : -55); e.dist = 6 + Math.random() * 3.5; }
           }
-        }, 3400);
+        }, 3200);
       }
     }
 
@@ -1848,7 +1837,7 @@
       sfx.playDamage();
       if (navigator.vibrate) navigator.vibrate([55, 30, 75]);
       const vig = $('damage-vignette'); vig.style.opacity = '1';
-      setTimeout(() => { vig.style.opacity = '0'; }, 180);
+      setTimeout(() => { vig.style.opacity = '0'; }, 170);
       updateHpHud();
 
       if (state.me.hp <= 0) {
@@ -1871,7 +1860,6 @@
             state.me.hp = MAX_HP; state.me.alive = true; state.me.invulnUntil = Date.now() + 2500;
             state.ammo = WEAPONS[state.me.weapon].magSize; state.reloading = false;
             $('reload-status').classList.remove('visible');
-            weapon3d.setSlideLocked(false);
             updateHpHud(); updateAmmoHud();
             sendEvent('respawn');
           } else $('respawn-timer').textContent = s;
@@ -1886,27 +1874,30 @@
       $('hp-vfill').classList.toggle('low', pct <= 28);
     }
 
-    function equipWeapon(id) {
+    // Internal weapon equip (used by lobby selection & Gun Game tier-up ONLY — never exposed mid-match!)
+    function equipWeaponInternal(id) {
       if (!WEAPONS[id]) return;
       state.me.weapon = id;
-      localStorage.setItem('lw_weapon_v2', id);
       state.ammo = WEAPONS[id].magSize;
       state.reloading = false;
-      state.aiming = false;
-      $('btn-aim').classList.remove('active-ads');
-      if ($('aim-btn-label')) $('aim-btn-label').textContent = 'MIRAR';
-      if ($('ads-optic-reticle')) $('ads-optic-reticle').style.display = 'none';
+      setAimingUI(false);
       $('reload-status').classList.remove('visible');
+      $('pause-weapon-label').textContent = WEAPONS[id].name;
       weapon3d.setWeapon(id);
-      weapon3d.setAds(false);
       buildAmmoTicks();
+    }
+
+    function selectLobbyWeapon(id) {
+      if (!WEAPONS[id]) return;
+      localStorage.setItem('lw_weapon_v3', id);
+      equipWeaponInternal(id);
       renderWeaponCards('home-weapon-grid');
       renderWeaponCards('lobby-weapon-grid');
-      renderWeaponCards('pause-weapon-grid');
+      if (state.roomCode) broadcastPresence();
     }
 
     // =========================================================================
-    // 7. CANVAS RENDER LOOP (2D OVERLAY + 3D WEAPON LAYER)
+    // 7. RENDER LOOP (60 FPS MOBILE OPTIMIZED, ULTRA-CLEAN HUD)
     // =========================================================================
     function resizeAll() {
       const w = window.innerWidth, h = window.innerHeight;
@@ -1931,28 +1922,18 @@
         const nowMs = Date.now();
         const wCfg = WEAPONS[state.me.weapon];
 
-        // Finish reload
         if (state.reloading && nowMs >= state.reloadEndAt) {
           state.reloading = false;
           state.ammo = wCfg.magSize;
           $('reload-status').classList.remove('visible');
-          weapon3d.setSlideLocked(false);
           updateAmmoHud();
         }
 
-        // Full-auto fire when holding ATIRAR on M4A1 / MP5
-        if (state.firingHeld && wCfg.auto && !state.reloading && state.me.alive) {
-          fireWeapon();
-        }
+        if (state.firingHeld && wCfg.auto && !state.reloading && state.me.alive) fireWeapon();
 
-        // Desktop Q/E tilt test
-        if (!state.gyroActive && state.keyTilt !== 0) {
-          weapon3d.setPhoneTilt(state.keyTilt * 0.45, 0, 0, 0, 0);
-        } else if (!state.gyroActive && !state.dragging) {
-          weapon3d.setPhoneTilt(0, 0, 0, 0, 0);
-        }
+        if (!state.gyroActive && state.keyTilt !== 0) weapon3d.setPhoneTilt(state.keyTilt * 0.45, 0, 0, 0, 0);
+        else if (!state.gyroActive && !state.dragging) weapon3d.setPhoneTilt(0, 0, 0, 0, 0);
 
-        // Camera AR zoom vs Simulated Arena
         if (state.cameraActive) {
           runCameraVision(now);
           const z = state.aiming ? wCfg.adsZoom : 1;
@@ -1962,11 +1943,9 @@
           drawSimArena(w, h);
         }
 
-        drawTargetBracketsAndCrosshair(w, h);
-        drawSparksAndDamage(dt);
-        weapon3d.update(dt, now * 0.001);
+        drawCleanCrosshairAndHitmarker(w, h);
+        weapon3d.update(dt);
 
-        // Update match timer
         if (state.matchActive) {
           const left = Math.max(0, state.matchEndAt - nowMs);
           const ts = Math.ceil(left / 1000);
@@ -1977,7 +1956,6 @@
           }
         }
       } else {
-        // Clear 3D canvas when in menus
         if (weapon3d.ok) weapon3d.renderer.clear();
       }
 
@@ -1996,7 +1974,6 @@
       const zoom = state.aiming ? WEAPONS[state.me.weapon].adsZoom : 1;
       const fov = 70 / zoom, pxPerDeg = w / fov;
 
-      // Urban courtyard concrete walls / cover pillars
       for (let deg = -180; deg < 180; deg += 36) {
         let rel = deg - state.yaw; while (rel > 180) rel -= 360; while (rel < -180) rel += 360;
         if (Math.abs(rel) > fov * 0.8) continue;
@@ -2008,21 +1985,14 @@
 
       for (const ent of state.simEntities) {
         const p = state.players[ent.id]; if (!p || !p.alive || !ent._screen) continue;
-        if (!ent._screen.visible) {
-          const dir = ent._screen.relYaw > 0 ? 1 : -1, ax = dir > 0 ? w - 42 : 42, ay = h * 0.5;
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
-          ctx.beginPath(); ctx.moveTo(ax + dir * 10, ay); ctx.lineTo(ax - dir * 6, ay - 8); ctx.lineTo(ax - dir * 6, ay + 8); ctx.closePath(); ctx.fill();
-          continue;
-        }
+        if (!ent._screen.visible) continue;
         const { sx, boxX, boxY, bodyW, bodyH } = ent._screen;
         const hitW = ent.hitFlash > 0.1;
         const headR = bodyW * 0.22, headY = boxY + headR + 2, torsoTop = headY + headR + 3, torsoH = bodyH * 0.44;
 
-        // Ground shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.beginPath(); ctx.ellipse(sx, boxY + bodyH + 4, bodyW * 0.42, bodyW * 0.12, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Realistic target silhouette (white/tactical shirt opponent)
         ctx.fillStyle = hitW ? '#fef08a' : '#d6b29a';
         ctx.beginPath(); ctx.arc(sx, headY, headR, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = hitW ? '#ffffff' : '#e2e8f0';
@@ -2031,96 +2001,34 @@
         ctx.fillRect(sx - bodyW * 0.34, torsoTop + torsoH, bodyW * 0.27, Math.max(10, boxY + bodyH - (torsoTop + torsoH)));
         ctx.fillRect(sx + bodyW * 0.07, torsoTop + torsoH, bodyW * 0.27, Math.max(10, boxY + bodyH - (torsoTop + torsoH)));
 
-        // Minimal HP bar & name
-        const barW = Math.max(48, bodyW * 0.85);
-        ctx.fillStyle = 'rgba(9, 13, 18, 0.72)'; ctx.fillRect(sx - barW * 0.5, boxY - 18, barW, 5);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(sx - barW * 0.5, boxY - 18, barW * Math.max(0, p.hp / MAX_HP), 5);
+        const barW = Math.max(46, bodyW * 0.85);
+        ctx.fillStyle = 'rgba(9, 13, 18, 0.72)'; ctx.fillRect(sx - barW * 0.5, boxY - 18, barW, 4);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(sx - barW * 0.5, boxY - 18, barW * Math.max(0, p.hp / MAX_HP), 4);
         ctx.font = '700 11px -apple-system, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
         ctx.fillText(p.name, sx, boxY - 24);
       }
     }
 
-    function drawTargetBracketsAndCrosshair(w, h) {
+    // Ultra-clean minimal crosshair (NO target-lock square box, NO floating text!)
+    function drawCleanCrosshairAndHitmarker(w, h) {
       const cx = w * 0.5, cy = h * 0.5;
-      const banner = $('target-lock-banner');
-
-      if (state.lockedTarget) {
-        const t = state.lockedTarget;
-        banner.textContent = t.isHeadshot ? `HEADSHOT · ${t.name}` : `ALVO · ${t.name}`;
-        banner.classList.add('visible');
-        const bx = t.box.x * w, by = t.box.y * h, bw = t.box.w * w, bh = t.box.h * h;
-        const c = Math.min(16, bw * 0.22, bh * 0.22);
-        ctx.strokeStyle = t.isHeadshot ? '#f59e0b' : 'rgba(239, 68, 68, 0.88)';
-        ctx.lineWidth = 2;
-        [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([x,y,dx,dy]) => {
-          ctx.beginPath(); ctx.moveTo(x+dx*c,y); ctx.lineTo(x,y); ctx.lineTo(x,y+dy*c); ctx.stroke();
-        });
-      } else {
-        banner.classList.remove('visible');
-      }
-
-      // Ultra-clean crosshair: subtle hip dot; crisp glowing red-dot optic aligned over 3D weapon sights when aiming (MIRAR)!
-      if (state.aiming) {
-        // Subtle vignette focus + glowing optic red-dot right at center of 3D iron sights
-        ctx.save();
-        const vg = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.24, cx, cy, Math.max(w, h) * 0.65);
-        vg.addColorStop(0, 'rgba(0,0,0,0)');
-        vg.addColorStop(1, 'rgba(0,0,0,0.42)');
-        ctx.fillStyle = vg;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-        ctx.lineWidth = 1.4;
+      if (!state.aiming) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
         ctx.beginPath();
-        ctx.arc(cx, cy, 16, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = '#ff2b2b';
-        ctx.shadowColor = '#ff2b2b';
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else {
-        ctx.fillStyle = state.lockedTarget ? 'rgba(239, 68, 68, 0.9)' : 'rgba(255, 255, 255, 0.7)';
-        ctx.beginPath();
-        ctx.arc(cx, cy, state.lockedTarget ? 3 : 2, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 2, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      // Crisp FPS Hitmarker X
       if (state.hitmarker.alpha > 0) {
-        state.hitmarker.alpha = Math.max(0, state.hitmarker.alpha - 0.08);
+        state.hitmarker.alpha = Math.max(0, state.hitmarker.alpha - 0.1);
         ctx.save();
         ctx.globalAlpha = state.hitmarker.alpha;
         ctx.strokeStyle = state.hitmarker.headshot ? '#f59e0b' : '#ffffff';
-        ctx.lineWidth = 2.6;
-        [[-13,-13,-5,-5],[13,-13,5,-5],[-13,13,-5,5],[13,13,5,5]].forEach(([a,b,c,d]) => {
+        ctx.lineWidth = 2.4;
+        [[-11,-11,-4,-4],[11,-11,4,-4],[-11,11,-4,4],[11,11,4,4]].forEach(([a,b,c,d]) => {
           ctx.beginPath(); ctx.moveTo(cx+a,cy+b); ctx.lineTo(cx+c,cy+d); ctx.stroke();
         });
         ctx.restore();
       }
-    }
-
-    function drawSparksAndDamage(dt) {
-      ctx.save();
-      for (let i = state.sparks.length - 1; i >= 0; i--) {
-        const p = state.sparks[i];
-        p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 4.5;
-        if (p.life <= 0) { state.sparks.splice(i, 1); continue; }
-        ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.font = '800 13px ui-monospace, monospace'; ctx.textAlign = 'center';
-      for (let i = state.floatingDmg.length - 1; i >= 0; i--) {
-        const f = state.floatingDmg[i];
-        f.y -= dt * 44; f.life -= dt * 1.4;
-        if (f.life <= 0) { state.floatingDmg.splice(i, 1); continue; }
-        ctx.globalAlpha = Math.min(1, f.life * 1.4); ctx.fillStyle = f.color;
-        ctx.fillText(f.text, f.x, f.y);
-      }
-      ctx.restore();
     }
 
     // =========================================================================
@@ -2148,7 +2056,7 @@
       div.className = 'kill-item'; div.textContent = text;
       feed.prepend(div);
       while (feed.children.length > 3) feed.lastChild.remove();
-      setTimeout(() => div.remove(), 4200);
+      setTimeout(() => div.remove(), 3800);
     }
 
     const escapeHtml = (s) => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -2166,17 +2074,19 @@
           <div class="weapon-tag">${w.caliber}</div>
           <div class="weapon-meta mono">${w.magSize}/${w.magSize} · ${w.damage} DMG</div>
         `;
-        btn.onclick = () => {
-          sfx.unlock();
-          equipWeapon(id);
-          if (state.roomCode) broadcastPresence();
-          if (cid === 'pause-weapon-grid') {
-            $('pause-modal').classList.remove('active');
-            showToast(`Arma equipada: ${w.name}`);
-          }
-        };
+        btn.onclick = () => { sfx.unlock(); selectLobbyWeapon(id); };
         wrap.appendChild(btn);
       });
+    }
+
+    function renderGunGameLadder() {
+      const wrap = $('lobby-gg-ladder');
+      wrap.innerHTML = GUN_GAME_LADDER.map((t, i) => `
+        <div class="gg-step">
+          <span>${i + 1}. ${WEAPONS[t.weapon].name}</span>
+          <span class="gg-step-kills mono">${t.killsNeeded} ${t.killsNeeded === 1 ? 'abate' : 'abates'}</span>
+        </div>
+      `).join('');
     }
 
     function renderColorChips() {
@@ -2191,15 +2101,39 @@
       });
     }
 
+    function syncHomeModeUI() {
+      $('mode-ffa-btn').classList.toggle('active', state.mode === 'ffa');
+      $('mode-teams-btn').classList.toggle('active', state.mode === 'teams');
+      $('mode-gg-btn').classList.toggle('active', state.mode === 'gungame');
+      $('home-weapon-panel').style.display = state.mode === 'gungame' ? 'none' : 'block';
+    }
+
     function renderLobby() {
       $('lobby-room-code').textContent = state.roomCode || '----';
       $('pause-room-code').textContent = `SALA ${state.roomCode || '----'}`;
-      $('lobby-mode-label').textContent = state.mode === 'teams' ? 'Times (Alpha vs Bravo)' : 'Todos contra Todos (FFA)';
+
+      const isGG = state.mode === 'gungame';
+      $('lobby-mode-label').textContent = isGG
+        ? 'Gun Game · Rodízio progressivo de armas'
+        : (state.mode === 'teams' ? 'Times (Alpha vs Bravo)' : 'Todos contra Todos (FFA)');
+
       $('switch-team-btn').style.display = state.mode === 'teams' ? 'inline-flex' : 'none';
       $('start-match-btn').style.display = state.isHost ? 'inline-flex' : 'none';
+      $('lobby-mode-select').disabled = !state.isHost;
+      $('lobby-mode-select').value = state.mode;
       $('match-duration-select').disabled = !state.isHost;
       $('match-duration-select').value = String(state.matchDurationSec);
       $('lobby-vision-select').value = state.visionMode;
+
+      // Toggle Gun Game Ladder vs Manual Weapon Selector
+      $('lobby-weapon-grid').style.display = isGG ? 'none' : 'grid';
+      $('lobby-gg-box').style.display = isGG ? 'block' : 'none';
+      $('lobby-loadout-title').textContent = isGG ? 'Ordem das Armas — Gun Game' : 'Escolha sua Arma para a Partida';
+      $('lobby-loadout-badge').textContent = isGG ? 'AUTOMÁTICO' : 'FIXA NA PARTIDA';
+      if (isGG) {
+        renderGunGameLadder();
+        weapon3d.preloadAll();
+      }
 
       state.players[state.me.id] = { ...state.me, isHost: state.isHost };
       const list = Object.values(state.players);
@@ -2207,15 +2141,16 @@
       const roster = $('lobby-roster'); roster.innerHTML = '';
       list.forEach((p) => {
         const c = SHIRT_COLORS.find(x => x.id === p.color) || SHIRT_COLORS[0];
-        const tc = state.mode === 'teams' ? (p.team === 'bravo' ? 'team-bravo' : 'team-alpha') : 'team-ffa';
-        const tt = state.mode === 'teams' ? (p.team === 'bravo' ? 'BRAVO' : 'ALPHA') : 'FFA';
+        const tc = isGG ? 'team-gg' : (state.mode === 'teams' ? (p.team === 'bravo' ? 'team-bravo' : 'team-alpha') : 'team-ffa');
+        const tt = isGG ? 'GUN' : (state.mode === 'teams' ? (p.team === 'bravo' ? 'BRAVO' : 'ALPHA') : 'FFA');
+        const wLabel = isGG ? 'Pistola 9mm' : (WEAPONS[p.weapon] ? WEAPONS[p.weapon].name : 'Pistola 9mm');
         const row = document.createElement('div');
         row.className = 'player-row';
         row.innerHTML = `
           <div class="player-left">
             <span class="team-pill ${tc}">${tt}</span>
             <span class="swatch" style="background:${c.hex};"></span>
-            <span class="player-name">${escapeHtml(p.name)}${p.id === state.me.id ? ' (Você)' : ''}${p.isHost ? ' ★' : ''}${p.isBot ? ' [BOT]' : ''}</span>
+            <span class="player-name">${escapeHtml(p.name)}${p.id === state.me.id ? ' (Você)' : ''}${p.isHost ? ' ★' : ''}${p.isBot ? ' [BOT]' : ''} · <span style="color:var(--muted);font-weight:600;font-size:12px;">${wLabel}</span></span>
           </div>
           <span class="ready-tag ${p.ready ? 'is-ready' : ''}">${p.ready ? 'PRONTO' : 'AGUARDANDO'}</span>
         `;
@@ -2228,14 +2163,24 @@
     function updateHudScores() {
       state.players[state.me.id] = { ...state.me, isHost: state.isHost };
       const all = Object.values(state.players);
-      if (state.mode === 'teams') {
+      const leftEl = $('hud-score-left');
+      const rightEl = $('hud-score-right');
+
+      if (state.mode === 'gungame') {
+        const tier = GUN_GAME_LADDER[state.me.ggTier] || GUN_GAME_LADDER[GUN_GAME_LADDER.length - 1];
+        leftEl.className = 'hud-gg-tier';
+        leftEl.textContent = `NV ${state.me.ggTier + 1}/${GUN_GAME_LADDER.length} (${state.me.ggTierKills}/${tier.killsNeeded})`;
+        rightEl.textContent = WEAPONS[tier.weapon].name.split(' ')[0].toUpperCase();
+      } else if (state.mode === 'teams') {
+        leftEl.className = 'hud-alpha-score';
         const a = all.filter(p => p.team === 'alpha').reduce((s, p) => s + (p.kills || 0), 0);
         const b = all.filter(p => p.team === 'bravo').reduce((s, p) => s + (p.kills || 0), 0);
-        $('hud-score-left').textContent = `A ${a}`;
-        $('hud-score-right').textContent = `${b} B`;
+        leftEl.textContent = `A ${a}`;
+        rightEl.textContent = `${b} B`;
       } else {
-        $('hud-score-left').textContent = `VC ${state.me.kills || 0}`;
-        $('hud-score-right').textContent = `TOP ${Math.max(0, ...all.filter(p => p.id !== state.me.id).map(p => p.kills || 0))}`;
+        leftEl.className = 'hud-alpha-score';
+        leftEl.textContent = `VC ${state.me.kills || 0}`;
+        rightEl.textContent = `TOP ${Math.max(0, ...all.filter(p => p.id !== state.me.id).map(p => p.kills || 0))}`;
       }
     }
 
@@ -2277,7 +2222,6 @@
       presenceInterval = setInterval(() => { if (state.roomCode) broadcastPresence(); }, 3500);
 
       renderWeaponCards('lobby-weapon-grid');
-      renderWeaponCards('pause-weapon-grid');
       renderLobby();
       setScreen('lobby');
 
@@ -2302,27 +2246,31 @@
       await enableCameraAndSensors();
 
       state.me.hp = MAX_HP; state.me.alive = true; state.me.kills = 0; state.me.deaths = 0;
-      state.ammo = WEAPONS[state.me.weapon].magSize;
-      state.reloading = false; state.aiming = false;
+      state.me.ggTier = 0; state.me.ggTierKills = 0;
+      state.gunGameWinnerName = null;
+
+      // In Gun Game everyone starts at Level 1 (Pistola 9mm); otherwise use weapon locked in Lobby!
+      if (state.mode === 'gungame') {
+        weapon3d.preloadAll();
+        equipWeaponInternal(GUN_GAME_LADDER[0].weapon);
+      } else {
+        equipWeaponInternal(state.me.weapon);
+      }
+
       state.baseYaw = null; state.baseRollDeg = null; state.basePitchDeg = null;
       state.yaw = 0; state.pitch = 0;
       Object.values(state.players).forEach(p => { p.hp = MAX_HP; p.alive = true; p.kills = 0; p.deaths = 0; });
       state.simEntities = [];
       $('kill-feed').innerHTML = '';
-      $('btn-aim').classList.remove('active-ads');
-      $('reload-status').classList.remove('visible');
 
-      weapon3d.setWeapon(state.me.weapon);
-      weapon3d.setAds(false);
       updateHpHud();
-      buildAmmoTicks();
       updateHudScores();
       setScreen('combat');
 
       $('countdown-overlay').classList.add('active');
-      $('countdown-sub').textContent = state.cameraActive
-        ? 'Câmera AR ativa — vire o celular para inclinar a arma!'
-        : 'Arena 3D ativa — arraste para mirar (Q/E inclina a arma)';
+      $('countdown-sub').textContent = state.mode === 'gungame'
+        ? 'GUN GAME: Comece na Pistola 9mm e suba até a Sniper!'
+        : `Arma equipada: ${WEAPONS[state.me.weapon].name}`;
 
       let c = 3; $('countdown-num').textContent = c; sfx.playBeep(false);
       const iv = setInterval(() => {
@@ -2349,7 +2297,8 @@
     }
 
     function finishMatch() {
-      state.matchActive = false; state.firingHeld = false; state.aiming = false;
+      state.matchActive = false; state.firingHeld = false;
+      setAimingUI(false);
       stopCamera();
       $('respawn-overlay').classList.remove('active');
       $('countdown-overlay').classList.remove('active');
@@ -2358,7 +2307,12 @@
       state.players[state.me.id] = { ...state.me, isHost: state.isHost };
       const ranked = Object.values(state.players).sort((a, b) => (b.kills || 0) - (a.kills || 0) || (a.deaths || 0) - (b.deaths || 0));
       const mvp = ranked[0];
-      if (state.mode === 'teams') {
+
+      if (state.mode === 'gungame') {
+        const winner = state.gunGameWinnerName || (mvp ? mvp.name : 'Partida');
+        $('result-headline').textContent = winner === state.me.name ? 'Campeão do Gun Game!' : `${winner} venceu o Gun Game!`;
+        $('result-mode-tag').textContent = 'GUN GAME';
+      } else if (state.mode === 'teams') {
         const a = ranked.filter(p => p.team === 'alpha').reduce((s, p) => s + (p.kills || 0), 0);
         const b = ranked.filter(p => p.team === 'bravo').reduce((s, p) => s + (p.kills || 0), 0);
         $('result-headline').textContent = a === b ? 'Empate Técnico!' : (a > b ? 'Time Alpha Venceu!' : 'Time Bravo Venceu!');
@@ -2386,7 +2340,7 @@
     function initEvents() {
       $('player-name-input').value = state.me.name;
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      $('device-hint').textContent = isMobile ? 'Celular detectado (vire na horizontal!)' : 'Desktop detectado (Arena 3D)';
+      $('device-hint').textContent = isMobile ? 'Celular detectado (vire na horizontal)' : 'Desktop detectado (Arena 3D)';
       if (!isMobile) {
         state.visionMode = 'sim';
         $('vision-mode-select').value = 'sim';
@@ -2394,17 +2348,17 @@
 
       renderColorChips();
       renderWeaponCards('home-weapon-grid');
-      renderWeaponCards('pause-weapon-grid');
+      syncHomeModeUI();
 
-      [$('mode-ffa-btn'), $('mode-teams-btn')].forEach((b) => {
+      [$('mode-ffa-btn'), $('mode-teams-btn'), $('mode-gg-btn')].forEach((b) => {
         b.onclick = () => {
+          sfx.unlock();
           state.mode = b.dataset.mode;
-          $('mode-ffa-btn').classList.toggle('active', state.mode === 'ffa');
-          $('mode-teams-btn').classList.toggle('active', state.mode === 'teams');
+          syncHomeModeUI();
         };
       });
 
-      $('create-room-btn').onclick = () => { enterRoom(generateRoomCode(), true); showToast('Sala criada! Envie o código para seus amigos.'); };
+      $('create-room-btn').onclick = () => { enterRoom(generateRoomCode(), true); showToast('Sala criada! Envie o código aos amigos.'); };
       $('quick-practice-btn').onclick = () => { enterRoom(generateRoomCode(), true); addTrainingBot(); addTrainingBot(); startCountdownAndMatch(Date.now() + state.matchDurationSec * 1000); };
       $('join-room-btn').onclick = () => {
         const c = ($('join-code-input').value || '').trim().toUpperCase();
@@ -2422,6 +2376,12 @@
       };
       $('switch-team-btn').onclick = () => { state.me.team = state.me.team === 'alpha' ? 'bravo' : 'alpha'; broadcastPresence(); renderLobby(); };
       $('ready-btn').onclick = () => { sfx.unlock(); state.me.ready = !state.me.ready; broadcastPresence(); renderLobby(); };
+      $('lobby-mode-select').onchange = (e) => {
+        state.mode = e.target.value;
+        syncHomeModeUI();
+        broadcastPresence();
+        renderLobby();
+      };
       $('lobby-vision-select').onchange = (e) => { state.visionMode = e.target.value; $('vision-mode-select').value = state.visionMode; };
       $('match-duration-select').onchange = (e) => { state.matchDurationSec = Number(e.target.value) || 180; broadcastPresence(); };
       $('add-bot-btn').onclick = () => { addTrainingBot(); renderLobby(); };
@@ -2432,10 +2392,10 @@
         startCountdownAndMatch(endAt);
       };
 
-      // HUD Buttons: Pause, Reload, MIRAR (ADS), ATIRAR (FIRE)
+      // Pause Modal (NO mid-match weapon switching!)
       $('pause-btn').onclick = () => {
-        renderWeaponCards('pause-weapon-grid');
         $('pause-room-code').textContent = `SALA ${state.roomCode || '----'}`;
+        $('pause-weapon-label').textContent = WEAPONS[state.me.weapon].name;
         $('pause-modal').classList.add('active');
       };
       $('pause-resume-btn').onclick = () => $('pause-modal').classList.remove('active');
@@ -2449,6 +2409,7 @@
       $('pause-exit-btn').onclick = () => {
         $('pause-modal').classList.remove('active');
         state.matchActive = false;
+        setAimingUI(false);
         stopCamera();
         setScreen('lobby');
         renderLobby();
@@ -2457,35 +2418,22 @@
       $('reload-bolt-btn').onclick = startReload;
       $('ammo-readout').onclick = startReload;
 
-      // MIRAR button (toggle ADS smoothly with 3D gun sights + red dot!)
-      const setAimingUI = (on) => {
-        state.aiming = Boolean(on);
-        $('btn-aim').classList.toggle('active-ads', state.aiming);
-        const lbl = $('aim-btn-label');
-        if (lbl) lbl.textContent = state.aiming ? 'MIRANDO' : 'MIRAR';
-        const optic = $('ads-optic-reticle');
-        if (optic) optic.style.display = state.aiming ? 'block' : 'none';
-        weapon3d.setAds(state.aiming);
-      };
-
       $('btn-aim').addEventListener('pointerdown', (e) => {
         e.preventDefault();
         sfx.unlock();
         if (state.reloading) return;
         setAimingUI(!state.aiming);
-        sfx.playAdsToggle(state.aiming);
+        sfx.playAdsToggle();
       });
 
-      // Right-click on desktop also toggles MIRAR
       canvas.addEventListener('contextmenu', (e) => {
         if (state.screen !== 'combat') return;
         e.preventDefault();
         if (state.reloading) return;
         setAimingUI(!state.aiming);
-        sfx.playAdsToggle(state.aiming);
+        sfx.playAdsToggle();
       });
 
-      // ATIRAR button
       const fireBtn = $('fire-btn');
       fireBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -2498,7 +2446,6 @@
       window.addEventListener('pointerup', releaseFire);
       window.addEventListener('pointercancel', releaseFire);
 
-      // Drag to aim + weapon sway/tilt on desktop & touch fallback
       canvas.addEventListener('pointerdown', (e) => {
         if (state.screen !== 'combat' || e.button === 2) return;
         state.dragging = true;
@@ -2517,18 +2464,14 @@
       });
       window.addEventListener('pointerup', () => { state.dragging = false; });
 
-      // Keyboard controls for PC testing
+      // Desktop shortcuts (NO mid-match weapon switching!)
       window.addEventListener('keydown', (e) => {
         if (state.screen !== 'combat') return;
         if (e.code === 'Space') { e.preventDefault(); fireWeapon(); }
         if (e.key === 'r' || e.key === 'R') startReload();
-        if (e.key === 'Shift') { setAimingUI(!state.aiming); sfx.playAdsToggle(state.aiming); }
+        if (e.key === 'Shift') { setAimingUI(!state.aiming); sfx.playAdsToggle(); }
         if (e.key === 'q' || e.key === 'Q') state.keyTilt = 1;
         if (e.key === 'e' || e.key === 'E') state.keyTilt = -1;
-        if (e.key === '1') equipWeapon('glock');
-        if (e.key === '2') equipWeapon('m4a1');
-        if (e.key === '3') equipWeapon('ak47');
-        if (e.key === '4') equipWeapon('shotgun');
       });
       window.addEventListener('keyup', (e) => {
         if (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E') state.keyTilt = 0;

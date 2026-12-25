@@ -1,19 +1,26 @@
-// Real Recorded CC0 Firearm Audio Engine (Web Audio API AudioBuffer Pool + Instant Fallback)
-// Sources: The Free Firearm Sound Library (CC0), SpringySpringo (CC0), Kenney (CC0)
+// 100% Real Recorded CC0 Firearm Audio Engine (Zero Laser/Synth Gunshots!)
+// Preloads raw bytes immediately on page load + decodes to Web Audio AudioBuffers + HTMLAudio fallback pool
+// Sources: The Free Firearm Sound Library (CC0), ValTrainer CC0 mastered takes, SpringySpringo (CC0), Kenney (CC0)
 (function (global) {
   'use strict';
 
   const SOUND_FILES = {
-    pistol_1: './assets/sfx/pistol_fire_1.mp3',
-    pistol_2: './assets/sfx/pistol_fire_2.mp3',
-    pistol_3: './assets/sfx/pistol_fire_3.mp3',
+    pistol_1: './assets/sfx/pistol_shot_01.mp3',
+    pistol_2: './assets/sfx/pistol_shot_02.mp3',
+    pistol_3: './assets/sfx/pistol_shot_03.mp3',
     pistol_reload: './assets/sfx/pistol_reload.mp3',
-    rifle_1: './assets/sfx/rifle_fire_1.mp3',
-    rifle_2: './assets/sfx/rifle_fire_2.mp3',
+    m4_1: './assets/sfx/rifle_ar_shot_01.mp3',
+    m4_2: './assets/sfx/rifle_ar_shot_02.mp3',
+    m4_reload: './assets/sfx/rifle_reload_airsoft.mp3',
+    ak_1: './assets/sfx/rifle_ak_shot_01.mp3',
+    ak_2: './assets/sfx/rifle_ak_shot_02.mp3',
     rifle_reload: './assets/sfx/rifle_reload.mp3',
-    ak_1: './assets/sfx/ak_near_1.mp3',
-    ak_2: './assets/sfx/ak_near_2.mp3',
-    heavy_1: './assets/sfx/epistol_near_1.mp3',
+    shotgun_1: './assets/sfx/bucky_shot_01.mp3',
+    shotgun_2: './assets/sfx/bucky_shot_02.mp3',
+    shotgun_pump: './assets/sfx/shotgun_pump.mp3',
+    shotgun_reload: './assets/sfx/shotgun_reload.mp3',
+    sniper_1: './assets/sfx/sniper_bolt_shot_01.mp3',
+    sniper_2: './assets/sfx/sniper_bolt_shot_02.mp3',
     dry_fire: './assets/sfx/dry_fire.mp3',
     shell_casing: './assets/sfx/shell_casing.mp3',
     hitmarker: './assets/sfx/hitmarker.mp3'
@@ -23,10 +30,37 @@
     constructor() {
       this.ctx = null;
       this.master = null;
-      this.compressor = null;
-      this.buffers = {};
-      this.loadingStarted = false;
-      this.noiseBuf = null;
+      this.rawCache = {};     // key -> ArrayBuffer (fetched immediately at boot!)
+      this.buffers = {};      // key -> decoded AudioBuffer
+      this.decoding = {};
+      this._fetchAllRaw();
+    }
+
+    // Start fetching all real MP3 recordings immediately when the page opens (zero delay on first shot!)
+    _fetchAllRaw() {
+      Object.entries(SOUND_FILES).forEach(([key, url]) => {
+        fetch(url)
+          .then((res) => (res.ok ? res.arrayBuffer() : null))
+          .then((buf) => {
+            if (!buf) return;
+            this.rawCache[key] = buf;
+            if (this.ctx) this._decodeKey(key);
+          })
+          .catch(() => {});
+      });
+    }
+
+    _decodeKey(key) {
+      if (!this.ctx || this.buffers[key] || this.decoding[key] || !this.rawCache[key]) return;
+      this.decoding[key] = true;
+      // Slice copy so decodeAudioData never detaches cached buffer
+      const copy = this.rawCache[key].slice(0);
+      this.ctx.decodeAudioData(copy).then((decoded) => {
+        this.buffers[key] = decoded;
+        this.decoding[key] = false;
+      }).catch(() => {
+        this.decoding[key] = false;
+      });
     }
 
     unlock() {
@@ -34,206 +68,158 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         this.ctx = new AC();
-
-        this.compressor = this.ctx.createDynamicsCompressor();
-        this.compressor.threshold.value = -8;
-        this.compressor.knee.value = 10;
-        this.compressor.ratio.value = 6;
-        this.compressor.attack.value = 0.001;
-        this.compressor.release.value = 0.12;
-
         this.master = this.ctx.createGain();
-        this.master.gain.value = 0.95;
-        this.compressor.connect(this.master);
+        this.master.gain.value = 1.0;
         this.master.connect(this.ctx.destination);
-
-        // Fallback noise buffer for damage/pump foley
-        const len = Math.floor(this.ctx.sampleRate * 1.2);
-        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-        const d = this.noiseBuf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       }
-
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-
-      if (!this.loadingStarted) {
-        this.loadingStarted = true;
-        this._preloadAll();
-      }
+      // Decode every fetched real recording right away
+      Object.keys(this.rawCache).forEach((k) => this._decodeKey(k));
     }
 
-    async _preloadAll() {
-      const entries = Object.entries(SOUND_FILES);
-      await Promise.all(entries.map(async ([key, url]) => {
+    _playReal(key, opts = {}) {
+      const gainVal = opts.gain !== undefined ? opts.gain : 1.0;
+      const delay = opts.delay || 0;
+      const rate = (opts.rate || 1.0) * (1 + (Math.random() * 2 - 1) * (opts.jitter || 0.03));
+
+      // Primary path: zero-latency polyphonic Web Audio AudioBuffer
+      if (this.ctx && this.buffers[key]) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.buffers[key];
+        src.playbackRate.value = rate;
+
+        const g = this.ctx.createGain();
+        g.gain.value = gainVal;
+        src.connect(g);
+        g.connect(this.master);
+        src.start(this.ctx.currentTime + delay);
+        return true;
+      }
+
+      // Secondary path: native HTMLAudioElement playing the EXACT same real MP3 recording (never laser synth!)
+      const url = SOUND_FILES[key];
+      if (!url) return false;
+      const triggerHtml = () => {
         try {
-          const res = await fetch(url);
-          if (!res.ok) return;
-          const arr = await res.arrayBuffer();
-          this.buffers[key] = await this.ctx.decodeAudioData(arr);
+          const a = new Audio(url);
+          a.volume = Math.min(1, Math.max(0.05, gainVal));
+          a.playbackRate = rate;
+          a.play().catch(() => {});
         } catch (_) {}
-      }));
-    }
-
-    _playBuffer(key, opts = {}) {
-      if (!this.ctx || !this.buffers[key]) return false;
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.buffers[key];
-      const jitter = opts.jitter || 0.04;
-      src.playbackRate.value = (opts.rate || 1.0) * (1 + (Math.random() * 2 - 1) * jitter);
-
-      const gain = this.ctx.createGain();
-      gain.gain.value = opts.gain !== undefined ? opts.gain : 0.9;
-
-      if (opts.lowpass || opts.bassBoost) {
-        const flt = this.ctx.createBiquadFilter();
-        if (opts.bassBoost) {
-          flt.type = 'lowshelf';
-          flt.frequency.value = 220;
-          flt.gain.value = opts.bassBoost;
-        } else {
-          flt.type = 'lowpass';
-          flt.frequency.value = opts.lowpass;
-        }
-        src.connect(flt);
-        flt.connect(gain);
-      } else {
-        src.connect(gain);
-      }
-
-      gain.connect(this.compressor);
-      src.start(this.ctx.currentTime + (opts.delay || 0));
+      };
+      if (delay > 0) setTimeout(triggerHtml, delay * 1000);
+      else triggerHtml();
       return true;
-    }
-
-    _synthPunch(delay, f0, f1, dur, vol) {
-      if (!this.ctx) return;
-      const t = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f0, t);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(22, f1), t + dur);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-      osc.connect(g);
-      g.connect(this.compressor);
-      osc.start(t);
-      osc.stop(t + dur + 0.01);
-    }
-
-    _synthNoise(delay, dur, f0, f1, q, vol) {
-      if (!this.ctx || !this.noiseBuf) return;
-      const t = this.ctx.currentTime + delay;
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuf;
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'bandpass';
-      flt.Q.value = q;
-      flt.frequency.setValueAtTime(f0, t);
-      flt.frequency.exponentialRampToValueAtTime(Math.max(80, f1), t + dur);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-      src.connect(flt);
-      flt.connect(g);
-      g.connect(this.compressor);
-      src.start(t, Math.random() * 0.4, dur + 0.02);
     }
 
     playGunshot(weaponId) {
       this.unlock();
-      if (!this.ctx) return;
 
       if (weaponId === 'shotgun') {
-        // Real heavy gunfire layered & pitched down for booming 12-gauge + pump action
-        const played = this._playBuffer('ak_1', { rate: 0.68, gain: 1.05, bassBoost: 9 });
-        this._playBuffer('heavy_1', { rate: 0.72, gain: 0.72, bassBoost: 6 });
-        this._synthPunch(0, 125, 24, 0.17, 0.85);
-        if (!played) this._synthNoise(0, 0.22, 800, 180, 0.7, 0.9);
-        // Mechanical pump CHK-CHK
-        this._synthNoise(0.28, 0.07, 2100, 1100, 2.2, 0.28);
-        this._synthNoise(0.41, 0.075, 2800, 1500, 2.4, 0.34);
-        this._playBuffer('shell_casing', { delay: 0.56, rate: 0.72, gain: 0.35 });
-      } else if (weaponId === 'm4a1') {
-        // Real recorded AR-15 / M4A1 5.56mm shots!
-        const key = Math.random() < 0.5 ? 'rifle_1' : 'rifle_2';
-        const played = this._playBuffer(key, { rate: 1.0, gain: 1.0, bassBoost: 3 });
-        if (!played) {
-          this._synthPunch(0, 180, 36, 0.08, 0.75);
-          this._synthNoise(0, 0.14, 1500, 320, 0.8, 0.85);
-        }
-        this._playBuffer('shell_casing', { delay: 0.36, rate: 1.05, gain: 0.28 });
+        // REAL 12-Gauge Shotgun blast + REAL mechanical pump action + shell drop!
+        const key = Math.random() < 0.5 ? 'shotgun_1' : 'shotgun_2';
+        this._playReal(key, { gain: 1.0, jitter: 0.03 });
+        this._playReal('shotgun_pump', { delay: 0.3, gain: 0.85, jitter: 0.02 });
+        this._playReal('shell_casing', { delay: 0.62, rate: 0.78, gain: 0.38 });
+      } else if (weaponId === 'sniper') {
+        // REAL Bolt-Action Sniper Rifle thunderous shot + mechanical rack + heavy brass shell!
+        const key = Math.random() < 0.5 ? 'sniper_1' : 'sniper_2';
+        this._playReal(key, { gain: 1.0, jitter: 0.025 });
+        this._playReal('shotgun_pump', { delay: 0.42, rate: 1.28, gain: 0.52, jitter: 0.02 });
+        this._playReal('shell_casing', { delay: 0.72, rate: 0.85, gain: 0.4 });
       } else if (weaponId === 'ak47') {
-        // Real recorded AK-47 7.62mm shots!
+        // REAL AK-47 7.62mm live-fire recording!
         const key = Math.random() < 0.5 ? 'ak_1' : 'ak_2';
-        const played = this._playBuffer(key, { rate: 0.96, gain: 1.05, bassBoost: 5 });
-        if (!played) {
-          this._synthPunch(0, 160, 30, 0.1, 0.85);
-          this._synthNoise(0, 0.16, 1200, 260, 0.75, 0.9);
-        }
-        this._playBuffer('shell_casing', { delay: 0.38, rate: 0.92, gain: 0.3 });
+        this._playReal(key, { gain: 1.0, jitter: 0.035 });
+        this._playReal('shell_casing', { delay: 0.38, rate: 0.94, gain: 0.3 });
+      } else if (weaponId === 'm4a1') {
+        // REAL AR-15 / M4A1 5.56mm live-fire recording!
+        const key = Math.random() < 0.5 ? 'm4_1' : 'm4_2';
+        this._playReal(key, { gain: 1.0, jitter: 0.035 });
+        this._playReal('shell_casing', { delay: 0.36, rate: 1.05, gain: 0.28 });
       } else {
-        // Glock 17 9mm: Real recorded Walther PPQ 9mm live-fire shots!
+        // REAL 9mm Pistol live-fire recording!
         const keys = ['pistol_1', 'pistol_2', 'pistol_3'];
         const key = keys[Math.floor(Math.random() * keys.length)];
-        const played = this._playBuffer(key, { rate: 1.0, gain: 1.0, bassBoost: 2.5 });
-        if (!played) {
-          this._synthPunch(0, 195, 42, 0.075, 0.75);
-          this._synthNoise(0, 0.11, 1600, 360, 0.85, 0.8);
-        }
-        this._playBuffer('shell_casing', { delay: 0.4, rate: 1.12, gain: 0.3 });
+        this._playReal(key, { gain: 0.96, jitter: 0.035 });
+        this._playReal('shell_casing', { delay: 0.4, rate: 1.12, gain: 0.32 });
       }
     }
 
     playDryFire() {
       this.unlock();
-      if (!this._playBuffer('dry_fire', { gain: 0.85 })) {
-        this._synthNoise(0, 0.025, 4200, 2200, 3.5, 0.4);
-      }
+      this._playReal('dry_fire', { gain: 0.9, jitter: 0.02 });
     }
 
     playReload(weaponId) {
       this.unlock();
-      const key = weaponId === 'glock' ? 'pistol_reload' : 'rifle_reload';
-      if (!this._playBuffer(key, { gain: 0.95 })) {
-        this._synthNoise(0.1, 0.06, 2600, 1400, 2.2, 0.3);
-        this._synthNoise(0.85, 0.08, 3400, 2000, 2.5, 0.4);
+      if (weaponId === 'shotgun') {
+        this._playReal('shotgun_reload', { gain: 0.95, jitter: 0.01 });
+      } else if (weaponId === 'glock') {
+        this._playReal('pistol_reload', { gain: 0.95, jitter: 0.01 });
+      } else if (weaponId === 'm4a1') {
+        this._playReal('m4_reload', { gain: 0.95, jitter: 0.01 });
+      } else {
+        this._playReal('rifle_reload', { gain: 0.95, jitter: 0.01 });
       }
     }
 
-    playAdsToggle(aiming) {
+    playAdsToggle() {
+      // Subtle real mechanical handling click using soft dry-fire / pump snippet
       this.unlock();
-      this._synthNoise(0, 0.045, aiming ? 1500 : 1050, 620, 1.4, 0.13);
+      this._playReal('dry_fire', { gain: 0.16, rate: 1.5, jitter: 0.05 });
     }
 
     playHit(isHeadshot) {
       this.unlock();
-      const ok = this._playBuffer('hitmarker', { rate: isHeadshot ? 1.38 : 1.0, gain: isHeadshot ? 1.0 : 0.82 });
-      if (!ok && this.ctx) {
-        this._synthPunch(0, isHeadshot ? 1700 : 980, 520, 0.08, 0.24);
-      }
+      this._playReal('hitmarker', { rate: isHeadshot ? 1.32 : 1.0, gain: isHeadshot ? 1.0 : 0.8 });
     }
 
     playDamage() {
       this.unlock();
-      this._synthPunch(0, 125, 38, 0.18, 0.72);
-      this._synthNoise(0, 0.12, 620, 170, 0.9, 0.45);
+      // Subtle low impact thud
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(110, t);
+      osc.frequency.exponentialRampToValueAtTime(34, t + 0.14);
+      g.gain.setValueAtTime(0.55, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    }
+
+    playWeaponUpgrade() {
+      // Gun Game tier-up: crisp metallic rack sound!
+      this.unlock();
+      this._playReal('shotgun_pump', { gain: 0.85, rate: 1.2 });
     }
 
     playKill() {
       this.unlock();
-      if (!this.ctx) return;
-      [660, 880, 1320].forEach((f, i) => this._synthPunch(i * 0.055, f, f * 0.95, 0.14, 0.18));
+      this._playReal('hitmarker', { rate: 1.45, gain: 0.95 });
     }
 
     playBeep(high) {
       this.unlock();
       if (!this.ctx) return;
-      this._synthPunch(0, high ? 980 : 540, high ? 960 : 520, 0.11, 0.15);
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(high ? 980 : 540, t);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.12);
     }
   }
 

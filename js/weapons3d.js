@@ -1,4 +1,4 @@
-// Three.js Real GLB 3D Firearms + Clean Tactical Gloved Hands + True ADS Iron Sights + 60 FPS Mobile Optimization
+// Three.js Real GLB 3D Firearms (Pistola 9mm, M4A1, AK-47, Shotgun 12, Bolt-Action Sniper) + True ADS + Phone Tilt Physics
 (function (global) {
   'use strict';
 
@@ -11,7 +11,6 @@
 
       const THREE = global.THREE;
       try {
-        // Mobile-optimized WebGL: crisp 1.25x DPR cap + no expensive MSAA stall over live camera video
         this.renderer = new THREE.WebGLRenderer({
           canvas: canvasEl,
           alpha: true,
@@ -32,7 +31,6 @@
       this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.02, 20);
       this.camera.position.set(0, 0, 0);
 
-      // Lightweight 2-light PBR rig (fast on mobile Adreno/Mali/Apple GPUs)
       const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.35);
       this.scene.add(hemi);
 
@@ -52,17 +50,13 @@
       this.models = {};
       this.lazyStatus = { ak47: 'idle', shotgun: 'idle' };
 
-      // Reusable geometries & materials (zero per-frame allocations!)
+      // Reusable shell & muzzle materials
       this.shells = [];
-      this.smokes = [];
       this.shellGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.019, 6);
+      this.sniperShellGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.032, 6);
       this.shotgunShellGeo = new THREE.CylinderGeometry(0.01, 0.01, 0.04, 8);
-      this.smokeGeo = new THREE.SphereGeometry(0.028, 6, 6);
       this.brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.25 });
       this.redHullMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.15, roughness: 0.55 });
-      this.gloveMat = new THREE.MeshStandardMaterial({ color: 0x22272f, metalness: 0.12, roughness: 0.72 });
-      this.gloveTrimMat = new THREE.MeshStandardMaterial({ color: 0x3a414d, metalness: 0.55, roughness: 0.35 });
-      this.cuffMat = new THREE.MeshStandardMaterial({ color: 0x151920, metalness: 0.08, roughness: 0.84 });
 
       // State
       this.activeId = 'glock';
@@ -71,6 +65,7 @@
       this.recoilKick = 0;
       this.recoilPitch = 0;
       this.recoilRoll = 0;
+      this.boltPhase = 0;
       this.muzzleAlpha = 0;
       this.reloading = false;
       this.reloadProgress = 0;
@@ -88,6 +83,11 @@
       this.bobPhase = 0;
       this.walkEnergy = 0;
 
+      // Build Bolt-Action Tactical Sniper immediately (zero extra network wait!)
+      this.models.sniper = this._buildBoltActionSniper(THREE);
+      this.models.sniper.root.visible = false;
+      this.weaponPivot.add(this.models.sniper.root);
+
       this.loader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
       this._loadCoreViewmodel(THREE);
       this.resize(window.innerWidth, window.innerHeight);
@@ -98,7 +98,6 @@
       g.position.set(x, y, z);
       const outerMat = new THREE.MeshBasicMaterial({ color: 0xff8019, transparent: true, opacity: 0, depthWrite: false });
       const coreMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0, transparent: true, opacity: 0, depthWrite: false });
-
       const c1 = new THREE.Mesh(new THREE.PlaneGeometry(0.14 * scale, 0.036 * scale), outerMat);
       const c2 = new THREE.Mesh(new THREE.PlaneGeometry(0.036 * scale, 0.14 * scale), outerMat);
       const core = new THREE.Mesh(new THREE.SphereGeometry(0.024 * scale, 6, 6), coreMat);
@@ -107,68 +106,98 @@
       return g;
     }
 
-    // Clean, compact black tactical gloved hands fitted directly to the weapon grip (NO broken green shoulders/torso!)
-    _makeCleanTacticalHands(THREE, style) {
-      const g = new THREE.Group();
-      const mat = this.gloveMat;
-      const armor = this.gloveTrimMat;
-      const cuff = this.cuffMat;
+    // High-detail Bolt-Action Tactical Sniper Rifle (AWP / M24 style with elevated optical scope & moving bolt handle)
+    _buildBoltActionSniper(THREE) {
+      const root = new THREE.Group();
+      const chassisMat = new THREE.MeshStandardMaterial({ color: 0x3a4738, metalness: 0.18, roughness: 0.68 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x262c34, metalness: 0.78, roughness: 0.3 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x161a20, metalness: 0.45, roughness: 0.55 });
+      const lensMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.9, roughness: 0.12 });
 
-      if (style === 'pistol') {
-        // Two-handed compact tactical black leather glove grip wrapped cleanly around pistol handle
-        const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.088, 0.088), mat);
-        rHand.position.set(0.026, -0.072, 0.065);
-        rHand.rotation.set(0.24, -0.1, -0.12);
+      // Tactical rifle chassis & forend
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.056, 0.48), chassisMat);
+      chassis.position.set(0, -0.022, -0.06);
+      root.add(chassis);
 
-        const rKnuckle = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.024, 0.042), armor);
-        rKnuckle.position.set(0.038, -0.032, 0.056);
-        rKnuckle.rotation.set(0.26, -0.1, -0.16);
+      // Rear stock + cheek rest
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.075, 0.24), chassisMat);
+      stock.position.set(0, -0.034, 0.24);
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.022, 0.14), darkMat);
+      cheek.position.set(0, 0.008, 0.21);
+      root.add(stock, cheek);
 
-        const rWrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.22, 8), cuff);
-        rWrist.position.set(0.068, -0.165, 0.185);
-        rWrist.rotation.set(1.06, 0.08, -0.22);
+      // Grip & detachable 5-round box magazine
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.11, 0.054), darkMat);
+      grip.position.set(0, -0.095, 0.11);
+      grip.rotation.x = 0.25;
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.095, 0.078), steelMat);
+      mag.position.set(0, -0.088, -0.04);
+      root.add(grip, mag);
 
-        const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.082, 0.09), mat);
-        lHand.position.set(-0.03, -0.074, 0.055);
-        lHand.rotation.set(0.2, 0.2, 0.18);
+      // Steel receiver & long heavy fluted barrel + muzzle brake
+      const receiver = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.24, 10), steelMat);
+      receiver.rotation.x = Math.PI * 0.5;
+      receiver.position.set(0, 0.012, -0.02);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.016, 0.58, 10), steelMat);
+      barrel.rotation.x = Math.PI * 0.5;
+      barrel.position.set(0, 0.012, -0.43);
+      const brake = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.024, 0.068), darkMat);
+      brake.position.set(0, 0.012, -0.73);
+      root.add(receiver, barrel, brake);
 
-        const lKnuckle = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.024, 0.04), armor);
-        lKnuckle.position.set(-0.044, -0.034, 0.044);
-        lKnuckle.rotation.set(0.22, 0.25, 0.24);
+      // Animated Bolt Handle (cycles up & back after every shot!)
+      const bolt = new THREE.Group();
+      bolt.position.set(0.02, 0.012, 0.05);
+      const boltStem = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.045, 6), steelMat);
+      boltStem.rotation.z = -Math.PI * 0.42;
+      boltStem.position.set(0.022, -0.006, 0);
+      const boltKnob = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), darkMat);
+      boltKnob.position.set(0.042, -0.012, 0);
+      bolt.add(boltStem, boltKnob);
+      root.add(bolt);
 
-        const lWrist = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.22, 8), cuff);
-        lWrist.position.set(-0.078, -0.17, 0.18);
-        lWrist.rotation.set(1.06, -0.12, 0.26);
+      // Elevated Telescopic Sniper Scope (mount rings + tube + ocular/objective bells + turrets + glass)
+      const ring1 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.032, 0.018), darkMat);
+      ring1.position.set(0, 0.044, 0.02);
+      const ring2 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.032, 0.018), darkMat);
+      ring2.position.set(0, 0.044, -0.11);
+      const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.28, 12), darkMat);
+      scopeTube.rotation.x = Math.PI * 0.5;
+      scopeTube.position.set(0, 0.064, -0.045);
+      const ocular = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.019, 0.07, 12), darkMat);
+      ocular.rotation.x = Math.PI * 0.5;
+      ocular.position.set(0, 0.064, 0.11);
+      const objBell = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.019, 0.095, 12), darkMat);
+      objBell.rotation.x = Math.PI * 0.5;
+      objBell.position.set(0, 0.064, -0.21);
+      const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.018, 8), steelMat);
+      turret.position.set(0, 0.086, -0.045);
+      const rearLens = new THREE.Mesh(new THREE.CircleGeometry(0.02, 12), lensMat);
+      rearLens.position.set(0, 0.064, 0.146);
+      root.add(ring1, ring2, scopeTube, ocular, objBell, turret, rearLens);
 
-        g.add(rHand, rKnuckle, rWrist, lHand, lKnuckle, lWrist);
-      } else {
-        // Rifle / Shotgun clean compact grip + support hand on handguard (stays cleanly bottom-right, never blocks MIRAR)
-        const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.084, 0.082), mat);
-        rHand.position.set(0.022, -0.075, 0.12);
-        rHand.rotation.set(0.28, -0.08, -0.1);
+      // Folded front bipod legs
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 6), darkMat);
+      legL.rotation.x = Math.PI * 0.5; legL.position.set(-0.028, -0.04, -0.32);
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 6), darkMat);
+      legR.rotation.x = Math.PI * 0.5; legR.position.set(0.028, -0.04, -0.32);
+      root.add(legL, legR);
 
-        const rKnuckle = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.022, 0.038), armor);
-        rKnuckle.position.set(0.034, -0.042, 0.11);
+      const flash = this._makeMuzzleFlash(THREE, 0, 0.012, -0.79, 1.9);
+      root.add(flash);
 
-        const rWrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.2, 8), cuff);
-        rWrist.position.set(0.06, -0.16, 0.23);
-        rWrist.rotation.set(1.05, 0.06, -0.18);
-
-        const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.068, 0.095), mat);
-        lHand.position.set(-0.024, -0.042, -0.16);
-        lHand.rotation.set(0.1, 0.15, 0.35);
-
-        const lKnuckle = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.022, 0.04), armor);
-        lKnuckle.position.set(-0.045, -0.042, -0.155);
-        lKnuckle.rotation.z = 0.45;
-
-        const lWrist = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.22, 8), cuff);
-        lWrist.position.set(-0.1, -0.155, -0.04);
-        lWrist.rotation.set(1.12, -0.22, 0.42);
-
-        g.add(rHand, rKnuckle, rWrist, lHand, lKnuckle, lWrist);
-      }
-      return g;
+      return {
+        root,
+        bolt,
+        flash,
+        ejectPos: new THREE.Vector3(0.04, 0.02, 0.02),
+        hipPos: new THREE.Vector3(0.15, -0.115, -0.44),
+        hipRot: new THREE.Euler(0.02, 0.09, 0.01),
+        // When scoped (ADS >= 0.72), the 3D sniper smoothly hides into the authentic 2D telescopic scope lens!
+        adsPos: new THREE.Vector3(0.0, -0.064, -0.18),
+        adsRot: new THREE.Euler(0, 0, 0),
+        hideWhenScoped: true
+      };
     }
 
     _styleRealMeshes(root) {
@@ -186,13 +215,11 @@
       });
     }
 
-    // Auto-normalize any GLB gun mesh cleanly around origin pointing down -Z
     _wrapNormalizedGun(THREE, meshObj, targetLen, flipY) {
       this._styleRealMeshes(meshObj);
       const wrap = new THREE.Group();
       wrap.add(meshObj);
       wrap.updateMatrixWorld(true);
-
       const box = new THREE.Box3().setFromObject(wrap);
       const size = new THREE.Vector3();
       const center = new THREE.Vector3();
@@ -201,7 +228,6 @@
 
       const maxDim = Math.max(size.x, size.y, size.z, 0.001);
       const scale = targetLen / maxDim;
-
       const norm = new THREE.Group();
       meshObj.position.sub(center);
       norm.add(meshObj);
@@ -221,11 +247,9 @@
         './assets/models/viewmodel.glb',
         (gltf) => {
           const src = gltf.scene;
-          // Extract ONLY the real 3D firearm meshes (skip broken olive torso Arms_Pistol / Arms_Rifle!)
           const pistolMesh = src.getObjectByName('VM_Pistol');
           const rifleMesh = src.getObjectByName('VM_M4');
 
-          // 1. REAL 3D PISTOL (CC0 Quaternius — clean firearm silhouette, zero bugged arms)
           if (pistolMesh) {
             const root = new THREE.Group();
             const gun = this._wrapNormalizedGun(THREE, pistolMesh, 0.32, true);
@@ -244,13 +268,11 @@
               ejectPos: new THREE.Vector3(0.032, 0.04, -0.03),
               hipPos: new THREE.Vector3(0.115, -0.095, -0.37),
               hipRot: new THREE.Euler(0.03, 0.14, 0.02),
-              // Clean unobstructed sight picture right below center red-dot!
               adsPos: new THREE.Vector3(0.0, -0.108, -0.34),
               adsRot: new THREE.Euler(0, 0, 0)
             };
           }
 
-          // 2. REAL 3D M4A1 CARBINE (CC0 Quaternius)
           if (rifleMesh) {
             const root = new THREE.Group();
             const gun = this._wrapNormalizedGun(THREE, rifleMesh, 0.72, true);
@@ -320,6 +342,11 @@
       );
     }
 
+    preloadAll() {
+      this._lazyLoadExtraWeapon('ak47');
+      this._lazyLoadExtraWeapon('shotgun');
+    }
+
     setWeapon(id) {
       this.activeId = id;
       if (!this.ok) return;
@@ -332,6 +359,7 @@
       });
       this.reloading = false;
       this.reloadProgress = 0;
+      this.boltPhase = 0;
     }
 
     setAds(active) { this.adsTarget = active ? 1 : 0; }
@@ -351,22 +379,24 @@
       const m = this.models[this.activeId] || this.models.glock || this.models.m4a1;
       if (!m) return;
 
-      const kickMult = this.activeId === 'shotgun' ? 1.8 : this.activeId === 'ak47' ? 1.25 : this.activeId === 'm4a1' ? 1.08 : 1.0;
+      const kickMult = this.activeId === 'sniper' ? 2.0 : this.activeId === 'shotgun' ? 1.8 : this.activeId === 'ak47' ? 1.25 : this.activeId === 'm4a1' ? 1.08 : 1.0;
       const adsDamp = this.ads > 0.5 ? 0.5 : 1.0;
 
-      this.recoilKick = Math.min(0.12, this.recoilKick + 0.044 * kickMult * adsDamp);
-      this.recoilPitch = Math.min(0.38, this.recoilPitch + 0.14 * kickMult * adsDamp);
+      this.recoilKick = Math.min(0.14, this.recoilKick + 0.044 * kickMult * adsDamp);
+      this.recoilPitch = Math.min(0.42, this.recoilPitch + 0.14 * kickMult * adsDamp);
       this.recoilRoll = (Math.random() - 0.5) * 0.07 * kickMult * adsDamp;
+      if (m.bolt) this.boltPhase = 1.0;
 
       this.muzzleAlpha = 1.0;
       m.flash.visible = true;
       m.flash.rotation.z = Math.random() * Math.PI * 2;
-      this.muzzleLight.intensity = this.activeId === 'shotgun' ? 8.0 : 5.5;
+      this.muzzleLight.intensity = (this.activeId === 'shotgun' || this.activeId === 'sniper') ? 8.5 : 5.5;
 
-      // Cap active shells to 5 for steady 60fps on mobile
       if (this.shells.length < 5) {
         const isShotgun = this.activeId === 'shotgun';
-        const shell = new THREE.Mesh(isShotgun ? this.shotgunShellGeo : this.shellGeo, isShotgun ? this.redHullMat : this.brassMat);
+        const isSniper = this.activeId === 'sniper';
+        const geo = isShotgun ? this.shotgunShellGeo : (isSniper ? this.sniperShellGeo : this.shellGeo);
+        const shell = new THREE.Mesh(geo, isShotgun ? this.redHullMat : this.brassMat);
         const worldEject = m.ejectPos.clone();
         m.root.localToWorld(worldEject);
         shell.position.copy(worldEject);
@@ -398,6 +428,11 @@
       const targetAds = this.reloading ? 0 : this.adsTarget;
       this.ads += (targetAds - this.ads) * Math.min(1, dt * 13);
 
+      // Hide 3D sniper body cleanly once fully zoomed into telescopic scope lens
+      if (m.hideWhenScoped) {
+        m.root.visible = this.ads < 0.72;
+      }
+
       const targetFov = 46 - this.ads * 10;
       if (Math.abs(this.camera.fov - targetFov) > 0.08) {
         this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 13);
@@ -418,9 +453,22 @@
       const bx = Math.sin(this.bobPhase * 0.7) * 0.0035 * breathAmp + Math.cos(this.bobPhase * 1.4) * 0.006 * this.walkEnergy;
       const by = Math.cos(this.bobPhase * 1.3) * 0.003 * breathAmp + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.009 * this.walkEnergy;
 
-      this.recoilKick = Math.max(0, this.recoilKick - dt * 0.65);
-      this.recoilPitch = Math.max(0, this.recoilPitch - dt * 2.1);
+      this.recoilKick = Math.max(0, this.recoilKick - dt * 0.62);
+      this.recoilPitch = Math.max(0, this.recoilPitch - dt * 2.0);
       this.recoilRoll *= Math.pow(0.01, dt);
+
+      // Sniper bolt cycle animation
+      if (m.bolt) {
+        if (this.boltPhase > 0) {
+          this.boltPhase = Math.max(0, this.boltPhase - dt * 1.45);
+          const p = this.boltPhase > 0.1 && this.boltPhase < 0.75 ? Math.sin(((this.boltPhase - 0.1) / 0.65) * Math.PI) : 0;
+          m.bolt.rotation.z = p * 0.95;
+          m.bolt.position.z = 0.05 + p * 0.065;
+        } else {
+          m.bolt.rotation.z = 0;
+          m.bolt.position.z = 0.05;
+        }
+      }
 
       let relRoll = 0, relPitch = 0, relY = 0;
       if (this.reloading) {
